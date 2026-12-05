@@ -1,82 +1,63 @@
-
 import React, { useMemo, useState } from 'react'
-import ArticleList from '../components/ArticleList'
-import TagFilter from '../components/TagFilter'
+import { Link } from 'react-router-dom'
 import { routeMeta, usePageMetadata } from '../hooks/usePageMetadata'
 import { useContentfulArticles } from '../hooks/useContentfulArticles'
-import type { CmsArticle } from '../services/contentful'
-
-const PAGE_SIZE = 6
+import { isApproved, isListable } from '../content/articles'
+import { IS_PREVIEW } from '../config/facts'
+import { PageIntro } from '../components/site/Blocks'
+import TagFilter from '../components/TagFilter'
 
 export default function Articles() {
-  const [activeTag, setActiveTag] = useState<string | null>(null)
-  const [page, setPage] = useState(1)
   usePageMetadata(routeMeta('/articles'))
-
-  const { articles, loading, error } = useContentfulArticles()
-  const tags = useMemo(() => Array.from(new Set(articles.flatMap((a) => a.tags || []))), [articles])
-  const filtered = useMemo(
-    () => (activeTag ? articles.filter((a) => a.tags?.includes(activeTag)) : articles),
-    [activeTag, articles]
-  )
-
-  const start = (page - 1) * PAGE_SIZE
-  const paged: CmsArticle[] = filtered.slice(start, start + PAGE_SIZE)
+  const { articles, loading } = useContentfulArticles()
+  const [activeTag, setActiveTag] = useState<string | null>(null)
+  const listable = useMemo(() => articles.filter(isListable), [articles])
+  const tags = useMemo(() => Array.from(new Set(listable.flatMap((a) => a.tags ?? []))), [listable])
+  const shown = activeTag ? listable.filter((a) => a.tags?.includes(activeTag)) : listable
 
   return (
-    <main id="main" className="mx-auto max-w-6xl px-6 py-20">
-      <div className="relative overflow-hidden rounded-[36px] px-10 py-12 luxe-shell">
-        <div className="absolute inset-0 bg-hero-sheen opacity-55" aria-hidden />
-        <div className="relative flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div>
-            <span className="inline-flex items-center gap-2 rounded-full px-4 py-1 text-xs uppercase tracking-[0.45em] text-brand luxe-chip">
-              <span className="h-2 w-2 rounded-full bg-brand-sky" aria-hidden />
-              Library
-            </span>
-            <h1 className="mt-4 text-4xl font-display text-brand-deep md:text-[2.6rem]">Menopause &amp; hormone health articles</h1>
-          </div>
-          <p className="max-w-xl text-sm text-neutral-700">
-            Filter by topic or move sequentially — each article blends research-grade insight with lived practice pearls.
+    <div className="container-site py-10 sm:py-14">
+      <PageIntro eyebrow="Articles" title="Menopause articles">
+        <p>Plain-language guides, written and clinically reviewed, with sources.</p>
+      </PageIntro>
+      {IS_PREVIEW && listable.some((a) => !isApproved(a)) && (
+        <p className="preview-note">
+          <strong>Preview only.</strong> Articles marked “Held” are awaiting clinical review and are hidden in production.
+        </p>
+      )}
+      {loading && <p className="mt-8" role="status">Loading articles…</p>}
+      {!loading && !listable.length && (
+        <div className="mt-10 glass-card p-6 text-[1.0625rem]">
+          <p>New articles are being reviewed and will appear here soon.</p>
+          <p className="mt-3">
+            In the meantime, the <Link to="/menopause-assessment" className="text-link">free symptom report</Link> can help
+            you prepare for a conversation with your GP or with us.
           </p>
         </div>
-
-        <div className="relative mt-8">
-          <TagFilter
-            tags={tags}
-            active={activeTag}
-            onSelect={(t) => {
-              setActiveTag(t)
-              setPage(1)
-            }}
-          />
+      )}
+      {tags.length > 1 && (
+        <div className="mt-8">
+          <TagFilter tags={tags} active={activeTag} onSelect={setActiveTag} />
         </div>
-
-        <div className="relative mt-4">
-          <ArticleList data={paged} loading={loading} error={error ?? null} />
-        </div>
-
-        <div className="relative mt-10 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div className="text-sm text-neutral-700">
-            Page {page} of {Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))}
-          </div>
-          <div className="flex gap-3">
-            <button
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="inline-flex items-center justify-center rounded-full px-5 py-2 text-sm font-semibold text-brand transition disabled:pointer-events-none disabled:opacity-40 hover:text-brand luxe-chip"
-            >
-              Prev
-            </button>
-          <button
-            disabled={start + PAGE_SIZE >= filtered.length}
-            onClick={() => setPage((p) => p + 1)}
-            className="inline-flex items-center justify-center rounded-full px-5 py-2 text-sm font-semibold btn-glow btn-primary disabled:pointer-events-none disabled:opacity-40"
-          >
-            Next
-          </button>
-          </div>
-        </div>
-      </div>
-    </main>
+      )}
+      <ul className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+        {shown.map((a) => (
+          <li key={a.slug} className="flex flex-col glass-card p-6">
+            {!isApproved(a) && (
+              <span className="mb-3 w-fit rounded-full bg-[#fde8e6] px-3 py-1 text-sm font-semibold text-[#8a1c12]">Held for review</span>
+            )}
+            <h2 className="font-display text-xl leading-snug text-navy">
+              <Link to={`/articles/${a.slug}`} className="hover:underline">{a.title}</Link>
+            </h2>
+            {a.excerpt && <p className="mt-2 text-base text-ink-muted">{a.excerpt}</p>}
+            {isApproved(a) && (
+              <p className="mt-auto pt-4 text-sm text-ink-muted">
+                {a.author} · Reviewed by {a.review.reviewedBy} on {a.review.reviewedOn}
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }

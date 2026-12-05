@@ -112,6 +112,8 @@ function convertStaticArticle(article: StaticArticle): CmsArticle {
     tags: article.tags,
     featured: article.featured,
     publishDate: article.publishDate,
+    author: article.author,
+    review: article.review,
   }
 }
 

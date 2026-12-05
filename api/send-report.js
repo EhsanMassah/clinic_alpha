@@ -515,7 +515,512 @@ function sanitizeAnswers(raw) {
   };
 }
 
+// src/config/clinic.ts
+var missing = (f) => ({ value: null, status: "missing", ...f });
+var draft = (value, f) => ({ value, status: "draft", ...f });
+var verified = (value, source, f) => ({
+  value,
+  status: "verified",
+  source,
+  ...f
+});
+var CLINIC = {
+  provider: {
+    tradingName: verified("Clinic Alpha", "Existing brand, wordmark and domain clinicalpha.co.uk", {
+      essential: true,
+      label: "Trading name",
+      ask: "Confirm the trading name patients see.",
+      usedIn: "Header, footer, titles, emails",
+      fallback: "n/a",
+      blocks: []
+    }),
+    legalEntity: missing({
+      essential: true,
+      label: "Legal entity delivering care",
+      ask: "Which legal entity (company name and number, or sole trader name) delivers and is responsible for care?",
+      usedIn: "Footer, privacy notice, booking terms, complaints, Organization structured data",
+      fallback: "Footer shows trading name only; release blocked",
+      blocks: ["consultation-ads", "report-ads"]
+    }),
+    address: missing({
+      essential: true,
+      label: "Business or correspondence address",
+      ask: "What address should appear for correspondence and complaints? Is any care delivered in person, and where?",
+      usedIn: "Footer, privacy notice, complaints page",
+      fallback: "Hidden; release blocked",
+      blocks: ["consultation-ads", "report-ads"]
+    }),
+    adminEmail: missing({
+      essential: true,
+      label: "Administrative email address",
+      ask: "Which monitored inbox handles appointment and general enquiries, and who is responsible for it?",
+      usedIn: "Contact page, footer, privacy notice, error and confirmation states",
+      fallback: "Contact form only; release blocked",
+      blocks: ["consultation-ads", "report-ads"]
+    }),
+    phone: missing({
+      essential: false,
+      label: "Telephone number",
+      ask: "Is there a phone number patients can call for administrative help? Hours?",
+      usedIn: "Contact page, footer",
+      fallback: "Hidden",
+      blocks: []
+    }),
+    whatsapp: draft("447774705901", {
+      essential: false,
+      label: "WhatsApp number (administrative only)",
+      ask: "The old site sent every booking button to this WhatsApp number. Is WhatsApp approved as an optional administrative channel? Who monitors it, and when?",
+      usedIn: "Contact page only, labelled administrative, with a warning not to send health details",
+      fallback: "Hidden in production",
+      blocks: [],
+      source: "Found in old src/config/site.ts"
+    }),
+    openingHours: missing({
+      essential: false,
+      label: "Administrative hours",
+      ask: "When are messages read and replied to (days and times)?",
+      usedIn: "Contact page, booking confirmation",
+      fallback: "Hidden",
+      blocks: []
+    }),
+    serviceArea: draft("Online video appointments for adults in the UK", {
+      essential: true,
+      label: "Service area and eligibility",
+      ask: "Which countries or regions do you accept patients from? Any age or other eligibility rules? Is anything in person in London?",
+      usedIn: "Homepage label, consultation page, booking terms, metadata",
+      fallback: "Preview shows a draft; release blocked",
+      blocks: ["consultation-ads"],
+      source: "Draft. The brief targets London, primarily online. Not confirmed."
+    }),
+    regulatoryStatus: missing({
+      essential: true,
+      label: "Provider registration status (e.g. CQC)",
+      ask: "Has the owner (with advice) assessed whether the service must register with CQC in England, and what is the outcome? Indemnity in place?",
+      usedIn: "Footer, About page",
+      fallback: "Nothing stated; release blocked",
+      blocks: ["consultation-ads", "report-ads"]
+    })
+  },
+  clinician: {
+    name: missing({
+      essential: true,
+      label: "Clinician name",
+      ask: "Preferred name exactly as patients should see it.",
+      usedIn: "Homepage opening, About, consultation page, report follow-up, article bylines, Person structured data",
+      fallback: 'Preview shows "[Clinician name]"; release blocked',
+      blocks: ["consultation-ads", "report-ads"]
+    }),
+    role: missing({
+      essential: true,
+      label: "Exact professional role",
+      ask: 'Exact professional title (e.g. "Pharmacist independent prescriber"). Do not infer from logos.',
+      usedIn: "Everywhere the name appears",
+      fallback: 'Preview shows "[Professional role]"; release blocked',
+      blocks: ["consultation-ads", "report-ads"]
+    }),
+    registration: missing({
+      essential: true,
+      label: "Professional registration (body, number, public register link)",
+      ask: "Regulator, registration number and the public register URL that shows it.",
+      usedIn: "Near every offer, About page, footer",
+      fallback: "Hidden; release blocked",
+      blocks: ["consultation-ads", "report-ads"]
+    }),
+    scope: missing({
+      essential: true,
+      label: "Scope of practice",
+      ask: "What can the clinician assess, advise on, prescribe or refer for in this service? What is outside scope?",
+      usedIn: "Consultation page, About page, FAQ",
+      fallback: "Hidden; release blocked",
+      blocks: ["consultation-ads"]
+    }),
+    training: missing({
+      essential: false,
+      label: "Relevant training and memberships",
+      ask: "Relevant menopause training, with dates. Memberships stated exactly as the body allows.",
+      usedIn: "About page",
+      fallback: "Hidden",
+      blocks: []
+    }),
+    languages: missing({
+      essential: false,
+      label: "Languages",
+      ask: "Languages consultations can be held in.",
+      usedIn: "About page, consultation page",
+      fallback: "Hidden",
+      blocks: []
+    }),
+    bio: missing({
+      essential: true,
+      label: "Approved biography",
+      ask: "Short biography in the clinician\u2019s own words: experience, approach, why the clinic was founded.",
+      usedIn: "About page",
+      fallback: "Preview shows marked placeholder; release blocked",
+      blocks: ["consultation-ads"]
+    }),
+    firstPerson: missing({
+      essential: false,
+      label: "Two or three first-person sentences",
+      ask: "What would the clinician like a new patient to know about the first conversation?",
+      usedIn: 'Homepage "Meet your clinician", consultation page',
+      fallback: "Hidden",
+      blocks: []
+    }),
+    portrait: missing({
+      essential: false,
+      label: "Licensed portrait photograph",
+      ask: "A real, recent photo of the clinician with written permission for web and advertising use.",
+      usedIn: "Homepage opening, About, consultation page",
+      fallback: "Text-first identity panel; never a stock or generated person",
+      blocks: []
+    })
+  },
+  appointments: {
+    initial: {
+      priceGbp: missing({
+        essential: true,
+        label: "First consultation price",
+        ask: "Exact price of the first consultation. Fixed or variable?",
+        usedIn: "Homepage opening, fees, consultation page, booking, structured data",
+        fallback: 'Preview shows "\xA3[fee]"; release blocked',
+        blocks: ["consultation-ads", "report-ads"]
+      }),
+      durationMinutes: draft(45, {
+        essential: true,
+        label: "First consultation length",
+        ask: "The old site said 45 minutes. Is that still right?",
+        usedIn: "Homepage, fees, consultation page, booking",
+        fallback: "Preview shows draft 45; release blocked",
+        blocks: ["consultation-ads"],
+        source: "Old How it works page"
+      }),
+      format: draft("Online video", {
+        essential: true,
+        label: "First consultation format",
+        ask: "Video, phone, in person? Which video platform?",
+        usedIn: "Homepage, fees, consultation page, booking",
+        fallback: "Preview shows draft; release blocked",
+        blocks: ["consultation-ads"]
+      }),
+      inclusions: draft(
+        [
+          "Time to go through your symptoms, history and questions",
+          "Discussion of options and an agreed plan",
+          "A written summary after the appointment"
+        ],
+        {
+          essential: true,
+          label: "What the first consultation includes",
+          ask: "Confirm exactly what is included (written plan? GP letter? any follow-up messages?).",
+          usedIn: "Fees, consultation page",
+          fallback: "Preview shows draft list; release blocked",
+          blocks: ["consultation-ads"],
+          source: "Draft based on old How it works page"
+        }
+      ),
+      extras: missing({
+        essential: true,
+        label: "Predictable extra costs",
+        ask: "Blood tests, prescriptions, medicines, letters: available? included? separately charged (how much)? outside scope?",
+        usedIn: "Fees, consultation page",
+        fallback: "Preview shows a marked gap; release blocked",
+        blocks: ["consultation-ads"]
+      })
+    },
+    followUp: {
+      priceGbp: missing({
+        essential: true,
+        label: "Follow-up appointment price",
+        ask: "Exact price of a follow-up (review) appointment.",
+        usedIn: "Fees, consultation page, example total",
+        fallback: 'Preview shows "\xA3[fee]"; release blocked',
+        blocks: ["consultation-ads"]
+      }),
+      durationMinutes: missing({
+        essential: true,
+        label: "Follow-up length",
+        ask: "How long is a follow-up?",
+        usedIn: "Fees, consultation page",
+        fallback: "Preview shows a marked gap; release blocked",
+        blocks: ["consultation-ads"]
+      }),
+      format: draft("Online video", {
+        essential: false,
+        label: "Follow-up format",
+        ask: "Video, phone?",
+        usedIn: "Fees",
+        fallback: "Hidden",
+        blocks: []
+      }),
+      inclusions: missing({
+        essential: false,
+        label: "What a follow-up includes",
+        ask: "What happens at a review?",
+        usedIn: "Fees",
+        fallback: "Hidden",
+        blocks: []
+      }),
+      extras: missing({
+        essential: false,
+        label: "Follow-up extras",
+        ask: "Any extra costs specific to follow-ups?",
+        usedIn: "Fees",
+        fallback: "Hidden",
+        blocks: []
+      })
+    },
+    introCall: missing({
+      essential: false,
+      label: "Free introductory call",
+      ask: "Does the free 15-minute call still exist? Is it administrative or clinical, optional or required?",
+      usedIn: "Fees, consultation page (as a distinct option)",
+      fallback: "Not offered on the site",
+      blocks: []
+    }),
+    programme: missing({
+      essential: false,
+      label: "Three-month programme",
+      ask: "Is a programme still offered? Is it optional? Price and terms?",
+      usedIn: "Fees",
+      fallback: "Not offered on the site; fees page says one appointment can be booked on its own only once confirmed",
+      blocks: []
+    }),
+    singleAppointmentAllowed: missing({
+      essential: true,
+      label: "Can patients book one appointment without a programme?",
+      ask: "Yes or no.",
+      usedIn: "Fees, FAQ",
+      fallback: "Preview shows a marked gap; release blocked",
+      blocks: ["consultation-ads"]
+    }),
+    continuity: missing({
+      essential: true,
+      label: "Who handles follow-up",
+      ask: "Will patients see the same clinician at follow-up? Who covers absence?",
+      usedIn: "Homepage, consultation page, how it works",
+      fallback: "Preview shows a marked gap; release blocked",
+      blocks: ["consultation-ads"]
+    }),
+    paymentTiming: missing({
+      essential: true,
+      label: "When payment is taken",
+      ask: "When and how is payment taken (at booking, after suitability check, after the appointment)?",
+      usedIn: "Under every booking button, booking page, booking terms",
+      fallback: "Preview shows a marked gap; release blocked",
+      blocks: ["consultation-ads"]
+    }),
+    cancellation: missing({
+      essential: true,
+      label: "Cancellation and rescheduling terms",
+      ask: "Notice period, refunds, rescheduling, no-shows.",
+      usedIn: "Booking page, booking terms, FAQ",
+      fallback: "Preview shows a marked gap; release blocked",
+      blocks: ["consultation-ads"]
+    }),
+    unsuitableOutcome: missing({
+      essential: true,
+      label: "What happens if the service is unsuitable",
+      ask: "If the suitability check says no, what does the person get (signposting, refund)?",
+      usedIn: "Consultation page, how it works, booking page",
+      fallback: "Preview shows a marked gap; release blocked",
+      blocks: ["consultation-ads"]
+    }),
+    afterConsultation: missing({
+      essential: true,
+      label: "How the plan arrives and GP communication",
+      ask: "What do patients receive after the appointment and when? Do you write to the GP (with consent)?",
+      usedIn: "How it works, consultation page",
+      fallback: "Preview shows a marked gap; release blocked",
+      blocks: ["consultation-ads"]
+    })
+  },
+  booking: {
+    mode: draft("request", {
+      essential: true,
+      label: "Booking mode",
+      ask: "Is a suitability check required before booking (request mode), or can people book directly in an approved scheduler?",
+      usedIn: "Every appointment button label and the /book page",
+      fallback: "Request mode (the old How it works described screening first)",
+      blocks: ["consultation-ads"],
+      source: "Old How it works page"
+    }),
+    schedulerUrl: missing({
+      essential: false,
+      label: "Approved scheduler link (direct mode only)",
+      ask: "URL of the approved scheduler appointment type, if direct booking is allowed.",
+      usedIn: "/book in direct mode",
+      fallback: "Not used in request mode",
+      blocks: []
+    }),
+    responseTime: missing({
+      essential: true,
+      label: "Response time for requests",
+      ask: 'How quickly will someone reply to an appointment request (e.g. "within 2 working days")?',
+      usedIn: "Booking page, confirmation, how it works",
+      fallback: "Preview shows a marked gap; release blocked",
+      blocks: ["consultation-ads"]
+    }),
+    responsiblePerson: missing({
+      essential: true,
+      label: "Person responsible for the request inbox",
+      ask: "Who receives and replies to requests, and who covers absence?",
+      usedIn: "Operating guide (not shown publicly)",
+      fallback: "Release blocked",
+      blocks: ["consultation-ads"]
+    }),
+    timeZone: verified("UK time (Europe/London)", "UK service", {
+      essential: false,
+      label: "Time zone",
+      ask: "n/a",
+      usedIn: "Booking page",
+      fallback: "n/a",
+      blocks: []
+    })
+  },
+  policies: {
+    privacyContact: missing({
+      essential: true,
+      label: "Privacy contact and controller",
+      ask: "Who is the data controller and how do people contact them about their data? ICO registration number?",
+      usedIn: "Privacy notice, questionnaire notice, footer",
+      fallback: "Draft privacy page marked for review; release blocked",
+      blocks: ["consultation-ads", "report-ads"]
+    }),
+    emailProviderRetention: missing({
+      essential: true,
+      label: "Email provider retention of sent reports",
+      ask: "How long does the Resend account keep sent email content and logs? Can it be shortened? Processor agreement signed?",
+      usedIn: "Questionnaire privacy notice, privacy page",
+      fallback: "Notice says retention is being confirmed; release blocked",
+      blocks: ["report-ads"]
+    }),
+    requestRetention: missing({
+      essential: true,
+      label: "Retention of appointment requests and contact messages",
+      ask: "How long are appointment requests and contact messages kept (inbox and Redis), and who deletes them?",
+      usedIn: "Privacy page, booking and contact forms",
+      fallback: "Release blocked",
+      blocks: ["consultation-ads"]
+    }),
+    replyMonitoring: missing({
+      essential: true,
+      label: "Are replies to report emails read?",
+      ask: "If someone replies to their report email, does anyone read it? (Set REPORT_REPLY_TO accordingly.)",
+      usedIn: "Questionnaire notice, report email footer",
+      fallback: "Notice says replies are not monitored for clinical issues; release blocked",
+      blocks: ["report-ads"]
+    }),
+    complaints: missing({
+      essential: true,
+      label: "Complaints process",
+      ask: "How to complain, who handles it, timescales, and the independent body to escalate to.",
+      usedIn: "Complaints page, footer",
+      fallback: "Draft page marked for review; release blocked",
+      blocks: ["consultation-ads", "report-ads"]
+    }),
+    policiesApproved: missing({
+      essential: true,
+      label: "Policy pages approved",
+      ask: "Privacy, cookies, complaints, booking terms and accessibility statements reviewed and approved.",
+      usedIn: "Policy pages",
+      fallback: 'Pages show "draft for review" in preview; release blocked',
+      blocks: ["consultation-ads", "report-ads"]
+    })
+  },
+  clinical: {
+    urgentSignpostingApproved: missing({
+      essential: true,
+      label: "Urgent-care and escalation wording approved by a clinician",
+      ask: "A clinician to approve the urgent-help wording in the questionnaire, report, footer and booking pages.",
+      usedIn: "Questionnaire, report, footer, booking",
+      fallback: "Current NHS-aligned wording shown, marked as pending clinical review in preview; release blocked",
+      blocks: ["consultation-ads", "report-ads"]
+    }),
+    questionnaireApproved: missing({
+      essential: true,
+      label: "Questionnaire, scoring fixtures and sample report approved by a clinician",
+      ask: "A clinician to review questions, MRS scoring against fixtures (tests/fixtures), the sample report and limitations text.",
+      usedIn: "Questionnaire and report",
+      fallback: "Report shows self-reported answers and MRS item scores only; release blocked for report ads",
+      blocks: ["report-ads"]
+    }),
+    mrsPermission: missing({
+      essential: true,
+      label: "Menopause Rating Scale version and permission",
+      ask: "Confirm the MRS version used and that the licence/permission allows use on a commercial website with this attribution.",
+      usedIn: "Questionnaire and report attribution",
+      fallback: "Attribution shown; release blocked for report ads",
+      blocks: ["report-ads"]
+    }),
+    /** Interpretive outputs remain off until a clinician approves the rules. */
+    showSeverityBands: false,
+    showDiscussionPoints: false,
+    showCycleStage: false,
+    serviceScopeApproved: missing({
+      essential: true,
+      label: "Topics list and service descriptions approved",
+      ask: 'A clinician to approve "What you can discuss" and all service descriptions.',
+      usedIn: "Homepage, consultation page",
+      fallback: "Preview shows marked draft; release blocked",
+      blocks: ["consultation-ads"]
+    })
+  },
+  assessment: {
+    estimatedMinutes: draft(5, {
+      essential: false,
+      label: "Questionnaire completion time",
+      ask: "Time five volunteers completing it on a phone, then confirm the figure.",
+      usedIn: "Questionnaire intro, homepage report panel",
+      fallback: "Hidden in production until tested",
+      blocks: [],
+      source: "Old site said 5 minutes; untested"
+    })
+  },
+  /** Practical FAQs. Unapproved answers are hidden in production. */
+  faqs: [
+    {
+      question: "Can I book if I\u2019m not sure whether this is perimenopause?",
+      answer: draft(
+        "Yes. Many people come because something has changed and they are not sure why. The first appointment is time to talk it through, including other possible causes.",
+        { essential: false, label: "FAQ: unsure if perimenopause", ask: "Approve or edit.", usedIn: "Consultation page FAQ", fallback: "Hidden", blocks: [] }
+      )
+    },
+    {
+      question: "Do I need a referral from my GP?",
+      answer: missing({ essential: false, label: "FAQ: referral", ask: "Is a referral needed? Do you need GP details?", usedIn: "Consultation page FAQ", fallback: "Hidden", blocks: [] })
+    },
+    {
+      question: "Do I need blood test results beforehand?",
+      answer: missing({ essential: false, label: "FAQ: tests beforehand", ask: "What should people bring or have done first?", usedIn: "Consultation page FAQ", fallback: "Hidden", blocks: [] })
+    },
+    {
+      question: "Can I discuss care I already have, such as HRT from my GP?",
+      answer: missing({ essential: false, label: "FAQ: existing care", ask: "Approve an answer.", usedIn: "Consultation page FAQ", fallback: "Hidden", blocks: [] })
+    },
+    {
+      question: "Who will I see at follow-up?",
+      answer: missing({ essential: false, label: "FAQ: continuity", ask: "Approve an answer.", usedIn: "Consultation page FAQ", fallback: "Hidden", blocks: [] })
+    },
+    {
+      question: "Can I reschedule?",
+      answer: missing({ essential: false, label: "FAQ: rescheduling", ask: "Approve an answer consistent with cancellation terms.", usedIn: "Consultation page FAQ", fallback: "Hidden", blocks: [] })
+    }
+  ],
+  /**
+   * Neutral campaign codes the booking form may record (e.g. 'A01'). Empty until the owner
+   * approves first-party measurement. Anything else in the URL is stripped.
+   */
+  campaignCodes: [],
+  features: {
+    /** GA4 measurement ID. Loaded only after consent, never on sensitive routes. Off at launch. */
+    analyticsId: null,
+    /** Requires a working unsubscribe process before it can be turned on. */
+    marketingEmail: false
+  }
+};
+
 // server/reportEmail.ts
+var { showCycleStage, showSeverityBands, showDiscussionPoints } = CLINIC.clinical;
 var SITE = "https://clinicalpha.co.uk";
 var INK = "#10264a";
 var SOFT = "#4a5670";
@@ -560,7 +1065,7 @@ var list = (items, empty) => items.length ? items.map(
 ).join("") : `<div style="font-family:${SANS};font-size:13px;line-height:20px;color:${SOFT};">${esc(empty)}</div>`;
 var joined = (items, empty = "None reported") => items.length ? items.join("; ") : empty;
 function reportSubject() {
-  return "Your menopause symptom report from Clinic Alpha";
+  return "Your Clinic Alpha summary";
 }
 function buildReportEmail(a, result, completedOn) {
   const name = [a.firstName, a.lastName].filter(Boolean).join(" ");
@@ -568,7 +1073,7 @@ function buildReportEmail(a, result, completedOn) {
   const tile = (title, score, max, severity) => `<td width="25%" valign="top" style="padding:0 4px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid ${LINE};border-radius:10px;"><tr><td style="padding:10px 10px 12px;">
       ${label(title)}
       <div style="font-family:${SERIF};font-size:24px;line-height:30px;font-weight:700;color:${INK};">${score}<span style="font-family:${SANS};font-size:12px;font-weight:400;color:${SOFT};"> / ${max}</span></div>
-      ${pill(severity)}
+      ${showSeverityBands ? pill(severity) : ""}
     </td></tr></table></td>`;
   const symptomRows = MRS_DOMAINS.map((domain) => {
     const domainScore = result.domains.find((d) => d.id === domain.id);
@@ -619,7 +1124,7 @@ function buildReportEmail(a, result, completedOn) {
 </style>
 </head>
 <body style="margin:0;padding:0;background:#f6f4f0;">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Your symptom summary, ready to print or show to your GP.</div>
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">The summary you created, ready to print or show at an appointment.</div>
 <table role="presentation" class="ca-bg" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f6f4f0" style="background:#f6f4f0;">
 <tr><td align="center" style="padding:24px 12px;">
 <table role="presentation" class="ca-pad" width="640" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:640px;background:#ffffff;border-radius:16px;border:1px solid #e7e2d9;">
@@ -629,7 +1134,7 @@ function buildReportEmail(a, result, completedOn) {
       <td valign="middle"><a href="${SITE}/" style="text-decoration:none;"><img src="${SITE}/clinicalpha-logo.png" alt="Clinic Alpha" height="64" style="display:block;height:64px;width:auto;border:0;" /></a></td>
       <td valign="middle" align="right">
         <div style="font-family:${SERIF};font-size:24px;line-height:28px;font-weight:700;color:${INK};">Menopause Symptom Report</div>
-        <div style="font-family:${SANS};font-size:12px;line-height:18px;color:${SOFT};">Patient-completed summary for GP consultation</div>
+        <div style="font-family:${SANS};font-size:12px;line-height:18px;color:${SOFT};">Self-reported summary to support a consultation</div>
       </td>
     </tr></table>
   </td></tr>
@@ -654,9 +1159,9 @@ function buildReportEmail(a, result, completedOn) {
   ${heading("Summary")}
   <tr><td style="padding:0 32px 8px;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${INK}" style="background:${INK};border-radius:10px;"><tr><td style="padding:14px 16px;">
-      <div style="font-family:${SANS};font-size:10px;line-height:14px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#c3d0e4;">Cycle stage (STRAW+10)</div>
-      <div style="font-family:${SERIF};font-size:20px;line-height:26px;font-weight:700;color:#ffffff;">${esc(result.stage)}</div>
-      <div style="font-family:${SANS};font-size:13px;line-height:18px;color:#dbe4f1;">${esc(result.stageDetail)}</div>
+      <div style="font-family:${SANS};font-size:10px;line-height:14px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#c3d0e4;">${showCycleStage ? "Cycle stage (STRAW+10)" : "Periods (as reported)"}</div>
+      <div style="font-family:${SERIF};font-size:20px;line-height:26px;font-weight:700;color:#ffffff;">${esc(showCycleStage ? result.stage : labelFor(CYCLE_OPTIONS, a.cycle, true))}</div>
+      ${showCycleStage ? `<div style="font-family:${SANS};font-size:13px;line-height:18px;color:#dbe4f1;">${esc(result.stageDetail)}</div>` : ""}
     </td></tr></table>
   </td></tr>
   <tr><td style="padding:0 28px;">
@@ -717,25 +1222,25 @@ function buildReportEmail(a, result, completedOn) {
     ])
   )}
 
-  ${heading("Points for discussion", "Generated from the answers above with reference to NICE guidance.")}
-  <tr><td style="padding:0 32px;">${flags}</td></tr>
+  ${showDiscussionPoints ? `${heading("Points for discussion", "Generated from the answers above with reference to NICE guidance.")}
+  <tr><td style="padding:0 32px;">${flags}</td></tr>` : ""}
 
   <tr><td style="padding:24px 32px 0;">
     <div style="border-top:1px solid ${LINE};padding-top:14px;font-family:${SANS};font-size:11px;line-height:17px;color:${SOFT};">
-      <b>About this report.</b> Symptom scores use the Menopause Rating Scale (Heinemann et al., Health Qual Life Outcomes 2003;1:28 and 2004;2:45). Severity bands: total 0\u20134 none or minimal, 5\u20138 mild, 9\u201316 moderate, 17+ severe. Cycle stage follows STRAW+10 (Harlow et al., Menopause 2012;19:387\u2013395). Discussion points refer to NICE NG23, NICE NG12 and FSRH guidance. All information is self-reported and has not been clinically verified. This is a patient-completed summary to support a consultation, not a diagnosis or medical advice.
+      <b>About this report.</b> Symptom scores use the Menopause Rating Scale (Heinemann et al., Health Qual Life Outcomes 2003;1:28). Each item is rated 0 (none) to 4 (very severe); domain and total scores are sums of item ratings. All information is self-reported and has not been clinically verified. This summary does not contain a diagnosis, a menopause stage or treatment recommendations, and it does not replace an assessment by a clinician.
     </div>
   </td></tr>
 
   <tr class="ca-noprint"><td style="padding:22px 32px 0;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#e2f2ff" style="background:#e2f2ff;border-radius:12px;"><tr><td style="padding:18px 20px;">
-      <div style="font-family:${SERIF};font-size:18px;line-height:24px;font-weight:700;color:${INK};">Would you like to talk it through first?</div>
-      <div style="font-family:${SANS};font-size:13px;line-height:20px;color:${INK};padding:4px 0 12px;">Our clinicians can go through your report with you and help you prepare for your appointment.</div>
-      <a href="${SITE}/contact" style="display:inline-block;background:${INK};color:#ffffff;font-family:${SANS};font-size:14px;line-height:20px;font-weight:700;text-decoration:none;padding:10px 22px;border-radius:999px;">Book a consultation</a>
+      <div style="font-family:${SERIF};font-size:18px;line-height:24px;font-weight:700;color:${INK};">Would you like to talk it through?</div>
+      <div style="font-family:${SANS};font-size:13px;line-height:20px;color:${INK};padding:4px 0 12px;">You can take this report to your GP. If you would prefer a private appointment, you can also discuss it at Clinic Alpha. There is no obligation.</div>
+      <a href="${SITE}/menopause-consultation" style="display:inline-block;background:${INK};color:#ffffff;font-family:${SANS};font-size:14px;line-height:20px;font-weight:700;text-decoration:none;padding:10px 22px;border-radius:999px;">See consultation fees and availability</a>
     </td></tr></table>
   </td></tr>
 
   <tr><td style="padding:22px 32px 28px;font-family:${SANS};font-size:11px;line-height:17px;color:${SOFT};">
-    You received this email because you asked for your report at <a href="${SITE}/menopause-assessment" style="color:${BRAND};">clinicalpha.co.uk</a>. We do not keep a copy of your answers. If you did not request it, you can ignore this message.<br />
+    You received this email because you asked for your report at <a href="${SITE}/menopause-assessment" style="color:${BRAND};">clinicalpha.co.uk</a>. We do not save your answers in a database; our email provider keeps a copy of sent messages for a limited period. This email is not monitored for medical issues: if you need help now, call NHS 111 or, in an emergency, 999. You have not been added to any mailing list. If you did not request this, you can ignore it.<br />
     &copy; ${completedOn.getUTCFullYear()} Clinic Alpha
   </td></tr>
 
@@ -745,23 +1250,34 @@ function buildReportEmail(a, result, completedOn) {
 </body>
 </html>`;
   const text2 = [
-    `Menopause Symptom Report \u2014 Clinic Alpha`,
+    `Your Clinic Alpha summary`,
     `Completed ${formatDate(completedOn)}${name ? ` for ${name}` : ""}`,
     "",
-    `Cycle stage: ${result.stage} (${result.stageDetail})`,
-    `MRS total: ${result.total}/44 \u2014 ${result.totalSeverity}`,
-    ...result.domains.map((d) => `${d.label}: ${d.score}/${d.max} \u2014 ${d.severity}`),
+    showCycleStage ? `Cycle stage: ${result.stage} (${result.stageDetail})` : `Periods (as reported): ${labelFor(CYCLE_OPTIONS, a.cycle, true)}`,
+    `MRS total: ${result.total}/44${showSeverityBands ? ` \u2014 ${result.totalSeverity}` : ""}`,
+    ...result.domains.map((d) => `${d.label}: ${d.score}/${d.max}${showSeverityBands ? ` \u2014 ${d.severity}` : ""}`),
     "",
     "Symptoms (0 none to 4 very severe):",
     ...MRS_ITEMS.map((item) => `- ${item.label}: ${a.mrs[item.id] ?? 0} ${MRS_SCALE[a.mrs[item.id] ?? 0]}`),
     "",
-    "Points for discussion:",
-    ...result.flags.length ? result.flags.map((f) => `- ${f.title}. ${f.detail}`) : ["- None identified"],
-    "",
+    ...showDiscussionPoints ? ["Points for discussion:", ...result.flags.length ? result.flags.map((f) => `- ${f.title}. ${f.detail}`) : ["- None identified"], ""] : [],
     "Open this email in an HTML-capable mail app to see and print the full report.",
-    "Patient-completed summary to support a consultation. Not a diagnosis or medical advice."
+    "Self-reported summary to support a consultation. Not a diagnosis or medical advice."
   ].join("\n");
   return { html, text: text2 };
+}
+
+// server/http.ts
+function originAllowed(req, extra = process.env.ALLOWED_ORIGINS) {
+  const origin = String(req.headers?.origin ?? "");
+  if (!origin) return false;
+  const host = String(req.headers?.["x-forwarded-host"] ?? req.headers?.host ?? "");
+  const allowed = /* @__PURE__ */ new Set(["https://clinicalpha.co.uk", "https://www.clinicalpha.co.uk", ...extra ? extra.split(",").map((o) => o.trim()) : []]);
+  try {
+    return allowed.has(origin) || new URL(origin).host === host;
+  } catch {
+    return false;
+  }
 }
 
 // server/send-report.ts
@@ -801,8 +1317,14 @@ async function withinLimit(redis, key, limit, windowSeconds) {
   return count <= limit;
 }
 async function handler(req, res) {
+  res.setHeader?.("Cache-Control", "no-store");
+  res.setHeader?.("X-Robots-Tag", "noindex");
   if (req.method !== "POST") {
     res.status(405).json({ error: "Method not allowed" });
+    return;
+  }
+  if (!originAllowed(req)) {
+    res.status(403).json({ error: "This form must be sent from the Clinic Alpha website." });
     return;
   }
   let body;
@@ -830,21 +1352,22 @@ async function handler(req, res) {
     const token = process.env.REPORT_KV_REST_API_TOKEN;
     redis = url && token ? new import_redis.Redis({ url, token }) : import_redis.Redis.fromEnv();
     const forwarded = String(req.headers?.["x-forwarded-for"] ?? "").split(",")[0].trim() || "unknown";
+    const ipHash = (0, import_crypto.createHash)("sha256").update(forwarded).digest("hex").slice(0, 32);
     const emailHash = (0, import_crypto.createHash)("sha256").update(email).digest("hex").slice(0, 32);
-    const allowed = await withinLimit(redis, `report_rl:ip:${forwarded}`, LIMIT_PER_IP_PER_HOUR, 3600) && await withinLimit(redis, `report_rl:email:${emailHash}`, LIMIT_PER_EMAIL_PER_DAY, 86400);
+    const allowed = await withinLimit(redis, `report_rl:ip:${ipHash}`, LIMIT_PER_IP_PER_HOUR, 3600) && await withinLimit(redis, `report_rl:email:${emailHash}`, LIMIT_PER_EMAIL_PER_DAY, 86400);
     if (!allowed) {
       res.status(429).json({ error: "That is a lot of requests. Please try again later." });
       return;
     }
   } catch (error) {
-    console.error("send-report: rate limiter unavailable", error);
+    console.error("send-report: rate limiter unavailable", error instanceof Error ? error.message : "unknown");
     res.status(503).json({ error: "Email is not available at the moment." });
     return;
   }
   const now = /* @__PURE__ */ new Date();
   const { html, text: text2 } = buildReportEmail(answers, assess(answers, now), now);
   try {
-    const response = await fetch("https://api.resend.com/emails", {
+    const response = await fetch(`${process.env.RESEND_API_URL || "https://api.resend.com"}/emails`, {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -857,16 +1380,16 @@ async function handler(req, res) {
       })
     });
     if (!response.ok) {
-      console.error("send-report: provider rejected the email", response.status, await response.text());
+      console.error("send-report: provider rejected the email", response.status);
       res.status(502).json({ error: "We could not send the email. Please try again in a moment." });
       return;
     }
   } catch (error) {
-    console.error("send-report: provider request failed", error);
+    console.error("send-report: provider request failed", error instanceof Error ? error.message : "unknown");
     res.status(502).json({ error: "We could not send the email. Please try again in a moment." });
     return;
   }
-  if (body?.contactOptIn === true) {
+  if (CLINIC.features.marketingEmail && body?.contactOptIn === true) {
     try {
       await redis.lpush(
         "report_leads",
@@ -879,7 +1402,7 @@ async function handler(req, res) {
         })
       );
     } catch (error) {
-      console.error("send-report: could not save contact opt-in", error);
+      console.error("send-report: could not save contact opt-in", error instanceof Error ? error.message : "unknown");
     }
   }
   res.status(200).json({ ok: true });

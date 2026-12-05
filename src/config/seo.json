@@ -4,34 +4,75 @@
   "defaultImage": "/social-share.jpg",
   "routes": {
     "/": {
-      "title": "Menopause & Hormone Health Clinic UK | Clinic Alpha",
-      "description": "Clinic Alpha is a UK menopause and hormone health clinic offering personalised perimenopause and menopause consultations. Try our free symptom checker or book online.",
-      "heading": "Menopause and hormone health clinic"
+      "title": "Private Online Menopause Consultations | Clinic Alpha",
+      "description": "Private online perimenopause and menopause consultations with time to talk, clear fees and a free symptom report you can take to your GP.",
+      "heading": "Perimenopause and menopause care, with time to talk"
     },
-    "/menopause-assessment": {
-      "title": "Free Menopause Symptom Checker & GP Report | Clinic Alpha",
-      "description": "Answer a five-minute menopause questionnaire based on the Menopause Rating Scale and NICE guidance, and get a clear symptom report emailed to you to take to your GP. Free and private.",
-      "heading": "Free menopause symptom checker and GP report"
+    "/menopause-consultation": {
+      "title": "Private Menopause Consultation: Fees and What to Expect | Clinic Alpha",
+      "description": "See the fee, length and format of a private online menopause consultation, who you will see, what it covers and what happens after you request an appointment.",
+      "heading": "Private online menopause consultations"
     },
-    "/how-it-works": {
-      "title": "How It Works: Your Menopause Consultation | Clinic Alpha",
-      "description": "See how a Clinic Alpha menopause consultation works, from your first enquiry and personalised intake to a 45-minute consultation, tailored management plan and follow-up.",
-      "heading": "How a Clinic Alpha menopause consultation works"
+    "/fees": {
+      "title": "Menopause Consultation Fees | Clinic Alpha",
+      "description": "Prices for first consultations and follow-ups, what each includes, possible extra costs, payment timing and cancellation terms.",
+      "heading": "Appointment fees"
     },
     "/about": {
-      "title": "About Clinic Alpha | Menopause & Hormone Health Clinic",
-      "description": "Meet Clinic Alpha: evidence-led, personalised care for women's hormone health through perimenopause and menopause. Learn about our approach and what we stand for.",
-      "heading": "About Clinic Alpha"
+      "title": "Meet Your Clinician | Clinic Alpha",
+      "description": "Who you will see at Clinic Alpha: professional role, registration, experience and approach to perimenopause and menopause care.",
+      "heading": "Meet your clinician"
+    },
+    "/how-it-works": {
+      "title": "How Appointments Work | Clinic Alpha",
+      "description": "Three stages from first request to your plan: suitability check, consultation and next steps, with timing, preparation and privacy explained.",
+      "heading": "How appointments work"
+    },
+    "/menopause-assessment": {
+      "title": "Free Menopause Symptom Report | Clinic Alpha",
+      "description": "Answer questions based on the Menopause Rating Scale and get a free symptom summary to view, print or save, ready to take to your GP. No booking needed.",
+      "heading": "Get your free menopause symptom report"
     },
     "/contact": {
-      "title": "Contact Us & Book a Menopause Consultation | Clinic Alpha",
-      "description": "Get in touch with Clinic Alpha to book a menopause or hormone health consultation. Send us a message or contact us on WhatsApp and we will reply within two working days.",
-      "heading": "Contact Clinic Alpha"
+      "title": "Contact the Clinic | Clinic Alpha",
+      "description": "Appointment help and administrative enquiries for Clinic Alpha.",
+      "heading": "Contact the clinic"
     },
     "/articles": {
-      "title": "Menopause & Hormone Health Articles | Clinic Alpha",
-      "description": "Evidence-led guides to perimenopause, menopause, HRT, sleep, thyroid and hormone health from the Clinic Alpha team. Practical advice you can act on.",
-      "heading": "Menopause and hormone health articles"
+      "title": "Menopause Articles | Clinic Alpha",
+      "description": "Clinically reviewed, plain-language articles about perimenopause and menopause, with sources.",
+      "heading": "Menopause articles"
+    },
+    "/book": {
+      "title": "Request an Appointment | Clinic Alpha",
+      "description": "Request a first consultation or a follow-up with Clinic Alpha.",
+      "heading": "Request an appointment",
+      "noindex": true
+    },
+    "/privacy": {
+      "title": "Privacy Notice | Clinic Alpha",
+      "description": "What Clinic Alpha collects through this website, why, who sees it, how long it is kept and your rights.",
+      "heading": "Privacy notice"
+    },
+    "/cookies": {
+      "title": "Cookies and Preferences | Clinic Alpha",
+      "description": "What this website stores on your device and how to change your choices.",
+      "heading": "Cookies and preferences"
+    },
+    "/complaints": {
+      "title": "Complaints | Clinic Alpha",
+      "description": "How to raise a concern about your care or our service.",
+      "heading": "Complaints"
+    },
+    "/booking-terms": {
+      "title": "Booking and Cancellation Terms | Clinic Alpha",
+      "description": "Payment, cancellation and rescheduling terms for Clinic Alpha appointments.",
+      "heading": "Booking and cancellation terms"
+    },
+    "/accessibility": {
+      "title": "Accessibility | Clinic Alpha",
+      "description": "How we make this website accessible and how to get help or adjustments.",
+      "heading": "Accessibility"
     }
   }
 }

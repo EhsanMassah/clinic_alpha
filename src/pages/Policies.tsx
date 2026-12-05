@@ -1,0 +1,180 @@
+import React, { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { CLINIC } from '../config/clinic'
+import { FactText, PreviewNote, isVerified } from '../config/facts'
+import { routeMeta, usePageMetadata } from '../hooks/usePageMetadata'
+import { PageIntro } from '../components/site/Blocks'
+import { analyticsAvailable, readChoice, saveChoice, type Choice } from '../privacy/analytics'
+import { URGENT_POINTS } from '../content/safety'
+
+const P = CLINIC.policies
+
+function PolicyShell({ path, title, intro, children }: { path: Parameters<typeof routeMeta>[0]; title: string; intro: string; children: React.ReactNode }) {
+  usePageMetadata(routeMeta(path))
+  return (
+    <div className="container-site py-10 sm:py-14">
+      <PageIntro eyebrow="Policies and help" title={title}>
+        <p>{intro}</p>
+      </PageIntro>
+      {!isVerified(P.policiesApproved) && (
+        <PreviewNote>Draft for owner, privacy and clinical review. Bracketed or marked items must be confirmed before launch.</PreviewNote>
+      )}
+      <div className="policy prose-site mt-8 [&_h2]:mt-10 [&_h2]:font-display [&_h2]:text-2xl [&_h2]:text-navy [&_li]:mt-1 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-5">
+        {children}
+      </div>
+    </div>
+  )
+}
+
+export function Privacy() {
+  return (
+    <PolicyShell path="/privacy" title="Privacy notice" intro="What we collect through this website, why, who sees it, how long we keep it and your rights.">
+      <h2>Who is responsible</h2>
+      <p>
+        <FactText fact={CLINIC.provider.legalEntity} /> is the controller for information collected through this website.
+        Contact about your data: <FactText fact={P.privacyContact} />.
+      </p>
+
+      <h2>Free symptom questionnaire</h2>
+      <ul>
+        <li>Your answers are held in your browser while you complete the questionnaire. They are not saved to the device’s storage and disappear when you close or refresh the page.</li>
+        <li>Your report is created in your browser. Viewing, printing or saving it as a PDF sends nothing to us.</li>
+        <li>
+          If you choose to email the report, your answers and email address are sent to our server to build the email, and
+          the email is delivered by our email provider, Resend. We do not save your answers in a database. Resend keeps a
+          copy of sent messages and delivery logs: <FactText fact={P.emailProviderRetention} />.
+        </li>
+        <li>Report emails are not reviewed by a clinician. <FactText fact={P.replyMonitoring} /></li>
+        <li>To prevent misuse, our server keeps short-lived counters linked to a one-way scrambled version of your email address and your connection’s IP address. They expire within 24 hours.</li>
+        <li>Using the questionnaire never signs you up to marketing.</li>
+      </ul>
+
+      <h2>Appointment requests and messages</h2>
+      <ul>
+        <li>Appointment requests (name, email, optional phone, availability and how you heard about us) are emailed to the clinic’s appointment inbox through Resend so we can reply. We do not ask for health information in these forms.</li>
+        <li>Messages from the contact form are stored in our database (Upstash) until we have dealt with them.</li>
+        <li>Retention: <FactText fact={P.requestRetention} /></li>
+      </ul>
+
+      <h2>Lawful basis</h2>
+      <p>
+        [To be confirmed by the owner with privacy advice: UK GDPR Article 6 basis for each purpose, and the Article 9
+        condition for any health information, including the emailed report.]
+      </p>
+
+      <h2>Who processes your information for us</h2>
+      <ul>
+        <li>Vercel: website hosting. Records technical request logs, including IP address and the page address.</li>
+        <li>Resend: email delivery for reports and appointment requests.</li>
+        <li>Upstash: database for contact messages, rate-limit counters and duplicate-request markers.</li>
+        <li>Contentful: article content, if enabled. Receives no information about you beyond a normal web request.</li>
+      </ul>
+      <p>[Owner to confirm processor agreements and any international transfers and their safeguards.]</p>
+
+      <h2>Cookies and tracking</h2>
+      <p>
+        We do not use advertising pixels, session recording or heatmaps. See <Link to="/cookies" className="text-link">cookies and preferences</Link>.
+      </p>
+
+      <h2>Your rights</h2>
+      <p>
+        You can ask for a copy of your information, ask us to correct or delete it, object to or restrict how we use it, and
+        withdraw consent where we rely on it. Contact <FactText fact={P.privacyContact} />. You can also complain to the
+        Information Commissioner’s Office (ico.org.uk).
+      </p>
+    </PolicyShell>
+  )
+}
+
+export function Cookies() {
+  const [choice, setChoice] = useState<Choice | null>(null)
+  useEffect(() => setChoice(readChoice()), [])
+  return (
+    <PolicyShell path="/cookies" title="Cookies and preferences" intro="What this website stores on your device and how to change your choices.">
+      <h2>What we use now</h2>
+      <p>
+        This website currently sets <strong>no cookies</strong> and uses no analytics, advertising or tracking technology.
+        Fonts and images are served from our own website. The free questionnaire keeps your answers in the page’s memory
+        only.
+      </p>
+      <h2>Your preferences</h2>
+      {analyticsAvailable() ? (
+        <div className="panel mt-3 p-5">
+          <p>
+            Optional analytics: <strong>{choice === 'accepted' ? 'on' : 'off'}</strong>. It never runs on the questionnaire,
+            booking or contact pages.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <button type="button" className="btn-navy" onClick={() => { saveChoice('accepted'); setChoice('accepted') }}>Allow analytics</button>
+            <button type="button" className="btn-outline" onClick={() => { saveChoice('refused'); setChoice('refused') }}>Turn analytics off</button>
+          </div>
+        </div>
+      ) : (
+        <p>There are no optional cookies to switch on or off. If we ever add any, we will ask first and you will be able to change your choice here.</p>
+      )}
+    </PolicyShell>
+  )
+}
+
+export function Complaints() {
+  return (
+    <PolicyShell path="/complaints" title="Complaints" intro="How to raise a concern about your care or our service, and what happens next.">
+      <p>
+        <FactText fact={P.complaints} />
+      </p>
+      <p>
+        If your complaint is about how we handled your personal information, you can also contact the Information
+        Commissioner’s Office (ico.org.uk). A concern about an individual clinician’s fitness to practise can be raised
+        with their professional regulator.
+      </p>
+    </PolicyShell>
+  )
+}
+
+export function BookingTerms() {
+  const a = CLINIC.appointments
+  return (
+    <PolicyShell path="/booking-terms" title="Booking and cancellation terms" intro="The practical terms for appointments.">
+      <h2>Requests and confirmation</h2>
+      <p>
+        An appointment request is not a booking. Your appointment is confirmed only when you receive a confirmation for a
+        specific date and time.
+      </p>
+      <h2>Payment</h2>
+      <p><FactText fact={a.paymentTiming} /></p>
+      <h2>Cancelling and rescheduling</h2>
+      <p><FactText fact={a.cancellation} /></p>
+      <h2>If the service isn’t suitable</h2>
+      <p><FactText fact={a.unsuitableOutcome} /></p>
+      <h2>Fees</h2>
+      <p>Current prices are on the <Link to="/fees" className="text-link">fees page</Link>.</p>
+    </PolicyShell>
+  )
+}
+
+export function Accessibility() {
+  return (
+    <PolicyShell path="/accessibility" title="Accessibility" intro="We want everyone to be able to use this website and our service.">
+      <h2>How we built the site</h2>
+      <p>
+        We aim to meet WCAG 2.2 level AA. The site is designed to work with a keyboard, screen readers, browser zoom and
+        larger text settings, and it respects reduced-motion settings. The symptom report is available as accessible text on
+        screen as well as a printable version.
+      </p>
+      <h2>Known issues</h2>
+      <ul>
+        <li>[Results of manual screen-reader testing to be added after testing with VoiceOver and NVDA.]</li>
+      </ul>
+      <h2>Getting help</h2>
+      <p>
+        If you need information in another format, or adjustments for an appointment, <Link to="/contact" className="text-link">contact the clinic</Link>.
+      </p>
+      <h2>Urgent help</h2>
+      <ul>
+        {URGENT_POINTS.map((point) => (
+          <li key={point}>{point}</li>
+        ))}
+      </ul>
+    </PolicyShell>
+  )
+}

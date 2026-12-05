@@ -1,0 +1,9 @@
+{
+  "_status": "Arithmetic fixtures for the Menopause Rating Scale sums. PENDING CLINICIAN APPROVAL: these check that the code adds item ratings correctly; they do not validate any clinical interpretation. Severity bands, stage labels and discussion points stay off until the clinician approves them (src/config/clinic.ts, clinical.*).",
+  "cases": [
+    { "name": "all zero", "mrs": { "hotFlushes": 0, "heart": 0, "sleep": 0, "mood": 0, "irritability": 0, "anxiety": 0, "exhaustion": 0, "sexual": 0, "bladder": 0, "vaginal": 0, "joints": 0 }, "total": 0, "somatic": 0, "psychological": 0, "urogenital": 0 },
+    { "name": "all maximum", "mrs": { "hotFlushes": 4, "heart": 4, "sleep": 4, "mood": 4, "irritability": 4, "anxiety": 4, "exhaustion": 4, "sexual": 4, "bladder": 4, "vaginal": 4, "joints": 4 }, "total": 44, "somatic": 16, "psychological": 16, "urogenital": 12 },
+    { "name": "mixed synthetic", "mrs": { "hotFlushes": 3, "heart": 1, "sleep": 3, "mood": 3, "irritability": 2, "anxiety": 2, "exhaustion": 3, "sexual": 1, "bladder": 0, "vaginal": 1, "joints": 2 }, "total": 21, "somatic": 9, "psychological": 10, "urogenital": 2 },
+    { "name": "urogenital only", "mrs": { "hotFlushes": 0, "heart": 0, "sleep": 0, "mood": 0, "irritability": 0, "anxiety": 0, "exhaustion": 0, "sexual": 2, "bladder": 3, "vaginal": 4, "joints": 0 }, "total": 9, "somatic": 0, "psychological": 0, "urogenital": 9 }
+  ]
+}

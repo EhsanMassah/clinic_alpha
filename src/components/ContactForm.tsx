@@ -1,178 +1,124 @@
-import React, { useState } from 'react'
+import React, { useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { isEmail } from '../booking/request'
 
-type FormState = {
-  name: string
-  email: string
-  focus: string
-  message: string
-  consent: boolean
-}
+type FormState = { name: string; email: string; enquiry: string; message: string }
 
-function isEmail(v: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)
-}
+const ENQUIRY_TYPES = [
+  { id: 'appointment-admin', label: 'An existing appointment (times, payment, rescheduling)' },
+  { id: 'business', label: 'Business or partnership enquiry' },
+  { id: 'press', label: 'Press or media' },
+  { id: 'website', label: 'A problem with the website' },
+  { id: 'other', label: 'Something else (administrative)' },
+]
 
-type ContactFormProps = {
-  onSuccess?: () => void
-}
-
-export default function ContactForm({ onSuccess }: ContactFormProps) {
-  const [form, setForm] = useState<FormState>({ name: '', email: '', focus: '', message: '', consent: false })
-  const [errors, setErrors] = useState<Record<string, string>>({})
+/** Administrative enquiries only. No marketing sign-up is needed to get a reply. */
+export default function ContactForm() {
+  const [form, setForm] = useState<FormState>({ name: '', email: '', enquiry: '', message: '' })
+  const [errors, setErrors] = useState<Partial<Record<keyof FormState, string>>>({})
   const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle')
+  const summaryRef = useRef<HTMLDivElement | null>(null)
+  const doneRef = useRef<HTMLParagraphElement | null>(null)
 
-  function validate(): boolean {
-    const e: Record<string, string> = {}
-    if (!form.name.trim()) e.name = 'Please enter your name.'
-    if (!form.email.trim() || !isEmail(form.email)) e.email = 'Please enter a valid email address.'
-    if (!form.consent) e.consent = 'Please consent to receive communications.'
+  function validate() {
+    const e: Partial<Record<keyof FormState, string>> = {}
+    if (!form.name.trim()) e.name = 'Enter your name.'
+    if (!isEmail(form.email.trim())) e.email = 'Enter an email address in the format name@example.com.'
+    if (!form.enquiry) e.enquiry = 'Choose what your message is about.'
+    if (!form.message.trim()) e.message = 'Enter your message.'
     setErrors(e)
     return Object.keys(e).length === 0
   }
 
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    if (!validate()) return
+  async function onSubmit(event: React.FormEvent) {
+    event.preventDefault()
+    if (status === 'submitting') return
+    if (!validate()) {
+      requestAnimationFrame(() => summaryRef.current?.focus())
+      return
+    }
     setStatus('submitting')
     try {
       const response = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form),
+        cache: 'no-store',
       })
       if (!response.ok) throw new Error('Request failed')
       setStatus('success')
-      setForm({ name: '', email: '', focus: '', message: '', consent: false })
-      setErrors({})
-      onSuccess?.()
-    } catch (err) {
+      requestAnimationFrame(() => doneRef.current?.focus())
+    } catch {
       setStatus('error')
     }
   }
 
   if (status === 'success') {
     return (
-      <div role="status" className="mt-10 max-w-xl rounded-[32px] p-6 text-sm text-brand animate-fadeInUp luxe-card">
-        Thanks — we received your message and will be in touch.
+      <div role="status" className="glass-card border-2 !border-navy p-6 text-[1.0625rem]">
+        <p ref={doneRef} tabIndex={-1} className="font-display text-2xl text-navy">Message sent</p>
+        <p className="mt-2">We’ve received your message and will reply to {form.email}.</p>
+        <p className="mt-2 text-base text-ink-muted">This does not book an appointment. To ask for one, use <Link to="/book" className="text-link">request an appointment</Link>.</p>
       </div>
     )
   }
 
+  const errorList = Object.entries(errors).filter(([, v]) => v) as [keyof FormState, string][]
+
   return (
-    <form
-      className="mt-10 max-w-xl space-y-5 rounded-[32px] p-8 animate-fadeInUp luxe-card"
-      onSubmit={onSubmit}
-      noValidate
-      aria-live="polite"
-    >
-      <label htmlFor="contact-name" className="flex flex-col text-brand-deep">
-        <span className="text-xs uppercase tracking-[0.35em] text-brand/70">Name</span>
-        <input
-          id="contact-name"
-          className="mt-2 rounded-2xl border border-white/70 bg-white px-4 py-3 text-brand-deep shadow-[0_12px_30px_rgba(16,38,74,0.12)] placeholder:text-neutral-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-sky/40"
-          name="name"
-          value={form.name}
-          onChange={(ev) => setForm((s) => ({ ...s, name: ev.target.value }))}
-          required
-          aria-required="true"
-          aria-describedby={errors.name ? 'contact-name-error' : undefined}
-        />
-        {errors.name && (
-          <div id="contact-name-error" className="mt-2 text-sm text-accent-bold">
-            {errors.name}
-          </div>
-        )}
-      </label>
-
-      <label htmlFor="contact-email" className="flex flex-col text-brand-deep">
-        <span className="text-xs uppercase tracking-[0.35em] text-brand/70">Email</span>
-        <input
-          id="contact-email"
-          type="email"
-          className="mt-2 rounded-2xl border border-white/70 bg-white px-4 py-3 text-brand-deep shadow-[0_12px_30px_rgba(16,38,74,0.12)] placeholder:text-neutral-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-sky/40"
-          name="email"
-          value={form.email}
-          onChange={(ev) => setForm((s) => ({ ...s, email: ev.target.value }))}
-          required
-          aria-required="true"
-          aria-describedby={errors.email ? 'contact-email-error' : undefined}
-        />
-        {errors.email && (
-          <div id="contact-email-error" className="mt-2 text-sm text-accent-bold">
-            {errors.email}
-          </div>
-        )}
-      </label>
-
-      <label className="flex flex-col text-brand-deep">
-        <span className="text-xs uppercase tracking-[0.35em] text-brand/70">Primary focus</span>
-        <select
-          name="focus"
-          className="mt-2 rounded-2xl border border-white/70 bg-white px-4 py-3 text-brand-deep shadow-[0_12px_30px_rgba(16,38,74,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-sky/40"
-          value={form.focus}
-          onChange={(ev) => setForm((s) => ({ ...s, focus: ev.target.value }))}
-          defaultValue=""
-        >
-          <option value="" disabled>
-            Select an area of support
-          </option>
-          <option value="perimenopause">Perimenopause symptom relief</option>
-          <option value="menopause">Menopause transition support</option>
-          <option value="pcos">Cycle irregularities / PCOS</option>
-          <option value="thyroid">Thyroid & adrenal balance</option>
-          <option value="other">Something else</option>
+    <form onSubmit={onSubmit} noValidate className="glass-card p-6 sm:p-8">
+      <p className="text-[1.0625rem]">
+        For administrative questions only. <strong>Please don’t include medical details.</strong>
+      </p>
+      {errorList.length > 0 && (
+        <div ref={summaryRef} tabIndex={-1} role="alert" className="mt-5 rounded-xl border-2 border-[#A4231A] p-4">
+          <h3 className="text-lg font-semibold text-[#A4231A]">There is a problem</h3>
+          <ul className="mt-2 list-disc pl-5">
+            {errorList.map(([field, message]) => (
+              <li key={field}><a className="text-link" href={`#contact-${field}`}>{message}</a></li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {(['name', 'email'] as const).map((field) => (
+        <div key={field} className="mt-5">
+          <label htmlFor={`contact-${field}`} className="field-label">{field === 'name' ? 'Your name' : 'Email address'}</label>
+          <input id={`contact-${field}`} type={field === 'email' ? 'email' : 'text'} autoComplete={field} className="field-input"
+            maxLength={field === 'email' ? 254 : 80} value={form[field]} aria-invalid={Boolean(errors[field])}
+            aria-describedby={errors[field] ? `contact-${field}-error` : undefined}
+            onChange={(e) => setForm((s) => ({ ...s, [field]: e.target.value }))} />
+          {errors[field] && <p id={`contact-${field}-error`} className="field-error">{errors[field]}</p>}
+        </div>
+      ))}
+      <div className="mt-5">
+        <label htmlFor="contact-enquiry" className="field-label">What is it about?</label>
+        <select id="contact-enquiry" className="field-input" value={form.enquiry} aria-invalid={Boolean(errors.enquiry)}
+          aria-describedby={errors.enquiry ? 'contact-enquiry-error' : undefined}
+          onChange={(e) => setForm((s) => ({ ...s, enquiry: e.target.value }))}>
+          <option value="">Choose an option</option>
+          {ENQUIRY_TYPES.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
         </select>
-      </label>
-
-      <label className="flex flex-col text-brand-deep">
-        <span className="text-xs uppercase tracking-[0.35em] text-brand/70">Message</span>
-        <textarea
-          className="mt-2 rounded-2xl border border-white/70 bg-white px-4 py-3 text-brand-deep placeholder:text-neutral-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-sky/40"
-          name="message"
-          rows={5}
-          value={form.message}
-          onChange={(ev) => setForm((s) => ({ ...s, message: ev.target.value }))}
-        />
-      </label>
-
-      <label className="flex items-start gap-3 text-sm text-neutral-700">
-        <input
-          type="checkbox"
-          className="mt-1 h-4 w-4 rounded border-brand-tint/60 text-brand focus:ring-brand-sky/40"
-          checked={form.consent}
-          onChange={(ev) => setForm((s) => ({ ...s, consent: ev.target.checked }))}
-          required
-          aria-required="true"
-          aria-describedby={errors.consent ? 'contact-consent-error' : undefined}
-        />
-        <span>
-          I consent to receive communication about Clinic Alpha programmes and understand I can unsubscribe anytime.
-        </span>
-      </label>
-      {errors.consent && (
-        <div id="contact-consent-error" className="text-sm text-accent-bold">
-          {errors.consent}
-        </div>
-      )}
-
-      <div>
-        <button
-          className="inline-flex items-center gap-2 rounded-full px-6 py-3 font-semibold btn-glow btn-primary shadow-glow"
-          type="submit"
-          aria-disabled={status === 'submitting'}
-        >
-          {status === 'submitting' ? 'Sending…' : 'Send'}
-          <svg width="16" height="16" viewBox="0 0 18 18" fill="none">
-            <path d="M4 14 14 9 4 4v3l7 2-7 2v3Z" fill="currentColor" />
-          </svg>
-        </button>
+        {errors.enquiry && <p id="contact-enquiry-error" className="field-error">{errors.enquiry}</p>}
       </div>
-
+      <div className="mt-5">
+        <label htmlFor="contact-message" className="field-label">Message</label>
+        <p id="contact-message-hint" className="mt-1 text-base text-ink-muted">Please don’t include symptoms or medical details.</p>
+        <textarea id="contact-message" rows={5} maxLength={1500} className="field-input" value={form.message}
+          aria-invalid={Boolean(errors.message)} aria-describedby={errors.message ? 'contact-message-hint contact-message-error' : 'contact-message-hint'}
+          onChange={(e) => setForm((s) => ({ ...s, message: e.target.value }))} />
+        {errors.message && <p id="contact-message-error" className="field-error">{errors.message}</p>}
+      </div>
+      <p className="mt-5 text-base text-ink-muted">
+        We use your details only to reply. See the <Link to="/privacy" className="text-link">privacy notice</Link>.
+      </p>
       {status === 'error' && (
-        <div role="alert" className="mt-4 rounded-2xl border border-accent-soft/60 bg-accent-soft/15 p-3 text-sm text-accent-bold">
-          Sorry — something went wrong. Please try again later.
-        </div>
+        <p role="alert" className="mt-4 rounded-xl border-2 border-[#A4231A] p-3 text-base">
+          Your message was not sent. Your text is still here: please try again in a moment.
+        </p>
       )}
+      <button type="submit" className="btn-navy mt-6" disabled={status === 'submitting'}>
+        {status === 'submitting' ? 'Sending…' : 'Send message'}
+      </button>
     </form>
   )
 }

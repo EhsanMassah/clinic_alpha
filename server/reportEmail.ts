@@ -27,6 +27,9 @@ import {
   labelFor,
   labelsFor,
 } from '../src/data/menopauseAssessment'
+import { CLINIC } from '../src/config/clinic'
+
+const { showCycleStage, showSeverityBands, showDiscussionPoints } = CLINIC.clinical
 
 const SITE = 'https://clinicalpha.co.uk'
 const INK = '#10264a'
@@ -106,8 +109,9 @@ const list = (items: string[], empty: string) =>
 
 const joined = (items: string[], empty = 'None reported') => (items.length ? items.join('; ') : empty)
 
+/** Discreet: the subject is visible in shared inboxes and on lock screens. */
 export function reportSubject() {
-  return 'Your menopause symptom report from Clinic Alpha'
+  return 'Your Clinic Alpha summary'
 }
 
 export function buildReportEmail(a: Answers, result: AssessmentResult, completedOn: Date) {
@@ -120,7 +124,7 @@ export function buildReportEmail(a: Answers, result: AssessmentResult, completed
     `<td width="25%" valign="top" style="padding:0 4px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid ${LINE};border-radius:10px;"><tr><td style="padding:10px 10px 12px;">
       ${label(title)}
       <div style="font-family:${SERIF};font-size:24px;line-height:30px;font-weight:700;color:${INK};">${score}<span style="font-family:${SANS};font-size:12px;font-weight:400;color:${SOFT};"> / ${max}</span></div>
-      ${pill(severity)}
+      ${showSeverityBands ? pill(severity) : ''}
     </td></tr></table></td>`
 
   const symptomRows = MRS_DOMAINS.map((domain) => {
@@ -189,7 +193,7 @@ export function buildReportEmail(a: Answers, result: AssessmentResult, completed
 </style>
 </head>
 <body style="margin:0;padding:0;background:#f6f4f0;">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Your symptom summary, ready to print or show to your GP.</div>
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">The summary you created, ready to print or show at an appointment.</div>
 <table role="presentation" class="ca-bg" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f6f4f0" style="background:#f6f4f0;">
 <tr><td align="center" style="padding:24px 12px;">
 <table role="presentation" class="ca-pad" width="640" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:640px;background:#ffffff;border-radius:16px;border:1px solid #e7e2d9;">
@@ -199,7 +203,7 @@ export function buildReportEmail(a: Answers, result: AssessmentResult, completed
       <td valign="middle"><a href="${SITE}/" style="text-decoration:none;"><img src="${SITE}/clinicalpha-logo.png" alt="Clinic Alpha" height="64" style="display:block;height:64px;width:auto;border:0;" /></a></td>
       <td valign="middle" align="right">
         <div style="font-family:${SERIF};font-size:24px;line-height:28px;font-weight:700;color:${INK};">Menopause Symptom Report</div>
-        <div style="font-family:${SANS};font-size:12px;line-height:18px;color:${SOFT};">Patient-completed summary for GP consultation</div>
+        <div style="font-family:${SANS};font-size:12px;line-height:18px;color:${SOFT};">Self-reported summary to support a consultation</div>
       </td>
     </tr></table>
   </td></tr>
@@ -224,9 +228,9 @@ export function buildReportEmail(a: Answers, result: AssessmentResult, completed
   ${heading('Summary')}
   <tr><td style="padding:0 32px 8px;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${INK}" style="background:${INK};border-radius:10px;"><tr><td style="padding:14px 16px;">
-      <div style="font-family:${SANS};font-size:10px;line-height:14px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#c3d0e4;">Cycle stage (STRAW+10)</div>
-      <div style="font-family:${SERIF};font-size:20px;line-height:26px;font-weight:700;color:#ffffff;">${esc(result.stage)}</div>
-      <div style="font-family:${SANS};font-size:13px;line-height:18px;color:#dbe4f1;">${esc(result.stageDetail)}</div>
+      <div style="font-family:${SANS};font-size:10px;line-height:14px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#c3d0e4;">${showCycleStage ? 'Cycle stage (STRAW+10)' : 'Periods (as reported)'}</div>
+      <div style="font-family:${SERIF};font-size:20px;line-height:26px;font-weight:700;color:#ffffff;">${esc(showCycleStage ? result.stage : labelFor(CYCLE_OPTIONS, a.cycle, true))}</div>
+      ${showCycleStage ? `<div style="font-family:${SANS};font-size:13px;line-height:18px;color:#dbe4f1;">${esc(result.stageDetail)}</div>` : ''}
     </td></tr></table>
   </td></tr>
   <tr><td style="padding:0 28px;">
@@ -287,25 +291,29 @@ export function buildReportEmail(a: Answers, result: AssessmentResult, completed
     ])
   )}
 
-  ${heading('Points for discussion', 'Generated from the answers above with reference to NICE guidance.')}
-  <tr><td style="padding:0 32px;">${flags}</td></tr>
+  ${
+    showDiscussionPoints
+      ? `${heading('Points for discussion', 'Generated from the answers above with reference to NICE guidance.')}
+  <tr><td style="padding:0 32px;">${flags}</td></tr>`
+      : ''
+  }
 
   <tr><td style="padding:24px 32px 0;">
     <div style="border-top:1px solid ${LINE};padding-top:14px;font-family:${SANS};font-size:11px;line-height:17px;color:${SOFT};">
-      <b>About this report.</b> Symptom scores use the Menopause Rating Scale (Heinemann et al., Health Qual Life Outcomes 2003;1:28 and 2004;2:45). Severity bands: total 0–4 none or minimal, 5–8 mild, 9–16 moderate, 17+ severe. Cycle stage follows STRAW+10 (Harlow et al., Menopause 2012;19:387–395). Discussion points refer to NICE NG23, NICE NG12 and FSRH guidance. All information is self-reported and has not been clinically verified. This is a patient-completed summary to support a consultation, not a diagnosis or medical advice.
+      <b>About this report.</b> Symptom scores use the Menopause Rating Scale (Heinemann et al., Health Qual Life Outcomes 2003;1:28). Each item is rated 0 (none) to 4 (very severe); domain and total scores are sums of item ratings. All information is self-reported and has not been clinically verified. This summary does not contain a diagnosis, a menopause stage or treatment recommendations, and it does not replace an assessment by a clinician.
     </div>
   </td></tr>
 
   <tr class="ca-noprint"><td style="padding:22px 32px 0;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#e2f2ff" style="background:#e2f2ff;border-radius:12px;"><tr><td style="padding:18px 20px;">
-      <div style="font-family:${SERIF};font-size:18px;line-height:24px;font-weight:700;color:${INK};">Would you like to talk it through first?</div>
-      <div style="font-family:${SANS};font-size:13px;line-height:20px;color:${INK};padding:4px 0 12px;">Our clinicians can go through your report with you and help you prepare for your appointment.</div>
-      <a href="${SITE}/contact" style="display:inline-block;background:${INK};color:#ffffff;font-family:${SANS};font-size:14px;line-height:20px;font-weight:700;text-decoration:none;padding:10px 22px;border-radius:999px;">Book a consultation</a>
+      <div style="font-family:${SERIF};font-size:18px;line-height:24px;font-weight:700;color:${INK};">Would you like to talk it through?</div>
+      <div style="font-family:${SANS};font-size:13px;line-height:20px;color:${INK};padding:4px 0 12px;">You can take this report to your GP. If you would prefer a private appointment, you can also discuss it at Clinic Alpha. There is no obligation.</div>
+      <a href="${SITE}/menopause-consultation" style="display:inline-block;background:${INK};color:#ffffff;font-family:${SANS};font-size:14px;line-height:20px;font-weight:700;text-decoration:none;padding:10px 22px;border-radius:999px;">See consultation fees and availability</a>
     </td></tr></table>
   </td></tr>
 
   <tr><td style="padding:22px 32px 28px;font-family:${SANS};font-size:11px;line-height:17px;color:${SOFT};">
-    You received this email because you asked for your report at <a href="${SITE}/menopause-assessment" style="color:${BRAND};">clinicalpha.co.uk</a>. We do not keep a copy of your answers. If you did not request it, you can ignore this message.<br />
+    You received this email because you asked for your report at <a href="${SITE}/menopause-assessment" style="color:${BRAND};">clinicalpha.co.uk</a>. We do not save your answers in a database; our email provider keeps a copy of sent messages for a limited period. This email is not monitored for medical issues: if you need help now, call NHS 111 or, in an emergency, 999. You have not been added to any mailing list. If you did not request this, you can ignore it.<br />
     &copy; ${completedOn.getUTCFullYear()} Clinic Alpha
   </td></tr>
 
@@ -316,21 +324,21 @@ export function buildReportEmail(a: Answers, result: AssessmentResult, completed
 </html>`
 
   const text = [
-    `Menopause Symptom Report — Clinic Alpha`,
+    `Your Clinic Alpha summary`,
     `Completed ${formatDate(completedOn)}${name ? ` for ${name}` : ''}`,
     '',
-    `Cycle stage: ${result.stage} (${result.stageDetail})`,
-    `MRS total: ${result.total}/44 — ${result.totalSeverity}`,
-    ...result.domains.map((d) => `${d.label}: ${d.score}/${d.max} — ${d.severity}`),
+    showCycleStage ? `Cycle stage: ${result.stage} (${result.stageDetail})` : `Periods (as reported): ${labelFor(CYCLE_OPTIONS, a.cycle, true)}`,
+    `MRS total: ${result.total}/44${showSeverityBands ? ` — ${result.totalSeverity}` : ''}`,
+    ...result.domains.map((d) => `${d.label}: ${d.score}/${d.max}${showSeverityBands ? ` — ${d.severity}` : ''}`),
     '',
     'Symptoms (0 none to 4 very severe):',
     ...MRS_ITEMS.map((item) => `- ${item.label}: ${a.mrs[item.id] ?? 0} ${MRS_SCALE[a.mrs[item.id] ?? 0]}`),
     '',
-    'Points for discussion:',
-    ...(result.flags.length ? result.flags.map((f) => `- ${f.title}. ${f.detail}`) : ['- None identified']),
-    '',
+    ...(showDiscussionPoints
+      ? ['Points for discussion:', ...(result.flags.length ? result.flags.map((f) => `- ${f.title}. ${f.detail}`) : ['- None identified']), '']
+      : []),
     'Open this email in an HTML-capable mail app to see and print the full report.',
-    'Patient-completed summary to support a consultation. Not a diagnosis or medical advice.',
+    'Self-reported summary to support a consultation. Not a diagnosis or medical advice.',
   ].join('\n')
 
   return { html, text }

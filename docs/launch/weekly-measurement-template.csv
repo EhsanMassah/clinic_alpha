@@ -1,0 +1,7 @@
+week_starting,channel,campaign_code,spend_gbp,impressions,clicks,aggregate_visits,reports_completed,appointment_requests,confirmed_new_bookings,first_visits_attended,cancellations_or_no_shows,unknown_attribution,acquisition_cost_gbp,booking_attendance_rate,notes
+2027-01-04,Instagram,,,,,unavailable,unavailable,,,,,,insufficient data,,"Example row layout only: no data. Suppress any cell under 5. Attribution is self-reported and lags."
+2027-01-04,Facebook,,,,,unavailable,unavailable,,,,,,insufficient data,,
+2027-01-04,Google,,,,,unavailable,unavailable,,,,,,insufficient data,,
+2027-01-04,Referral,,0,,,unavailable,unavailable,,,,,,n/a,,
+2027-01-04,Other or prefer not to say,,0,,,unavailable,unavailable,,,,,,n/a,,
+2027-01-04,TOTAL (blended),,,,,unavailable,unavailable,,,,,,,,"Total spend and total new attendances reported separately"

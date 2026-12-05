@@ -1,12 +1,10 @@
 export {}
 
 declare global {
-  interface Window {
-    Calendly?: {
-      initPopupWidget: (options: { url: string }) => void
-      initInlineWidget?: (options: { url: string; parentElement: HTMLElement }) => void
-    }
-  }
+  /** Injected by vite.config.ts: 'preview' or 'production'. */
+  const __SITE_MODE__: string
+  /** Injected by vite.config.ts: true only for local non-production builds with BOOKING_ADAPTER=test. */
+  const __BOOKING_TEST_ADAPTER__: boolean
 }
 
 declare module '*.svg' {
@@ -25,6 +23,11 @@ declare module '*.webp' {
 }
 
 declare module '*.jpeg' {
+  const src: string
+  export default src
+}
+
+declare module '*.avif' {
   const src: string
   export default src
 }

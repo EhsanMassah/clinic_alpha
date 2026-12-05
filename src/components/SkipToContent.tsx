@@ -4,9 +4,9 @@ export default function SkipToContent() {
   return (
     <a
       href="#main"
-      className="sr-only rounded-full p-3 text-sm font-semibold focus:absolute focus:left-4 focus:top-4 focus:not-sr-only focus:bg-white focus:text-brand-night focus:shadow-[0_16px_36px_rgba(16,38,74,0.2)]"
+      className="sr-only z-[60] rounded-lg bg-white p-3 font-semibold text-navy focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:shadow-soft"
     >
-      Skip to content
+      Skip to main content
     </a>
   )
 }

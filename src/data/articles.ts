@@ -8,7 +8,25 @@ export type Article = {
   author?: string
   tags?: string[]
   publishDate?: string
+  /**
+   * Clinical review. Only 'approved' articles with a named author, reviewer and review date
+   * are listed and indexed in production. Held articles keep their URL (no broken inbound
+   * links) but show a "being reviewed" page and are excluded from search.
+   */
+  review: ArticleReview
 }
+
+export type ArticleReview = {
+  status: 'approved' | 'held'
+  /** Why it is held, for the owner checklist. */
+  note?: string
+  reviewedBy?: string
+  reviewedOn?: string
+  references?: { title: string; url: string }[]
+}
+
+const HELD_NOTE =
+  'Byline could not be verified and has been removed. Clinical claims need review against current NICE NG23 and references. Remove functional-medicine and lifestyle claims outside the approved scope.'
 
 export const articles: Article[] = [
   {
@@ -60,7 +78,7 @@ Clinician conversation starters:
 - Plan: Choose route and dose of estrogen, pair with micronised progesterone, and layer lifestyle priorities that feel achievable.`,
     image:
       'https://images.unsplash.com/photo-1505751172876-fa1923c5c528?auto=format&fit=crop&w=1400&q=80&sat=-5',
-    author: 'Dr. Sara Malik, GP & Menopause Specialist',
+    review: { status: 'held', note: HELD_NOTE },
     tags: ['Menopause', 'HRT', 'Perimenopause', "Women's Health"],
     featured: true,
     publishDate: '2024-04-12',
@@ -111,7 +129,7 @@ Action plan you can start this week:
 - Share your top three symptoms with your clinician and book bloods with timing notes (cycle day if relevant).`,
     image:
       'https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=1400&q=80&sat=-5',
-    author: 'Dr. Ali Rahman, Functional Medicine',
+    review: { status: 'held', note: `${HELD_NOTE} Topic (thyroid, cortisol, blood sugar) may be outside a menopause-only launch.` },
     tags: ['Hormones', 'Thyroid', 'Metabolic Health', 'Stress'],
     publishDate: '2024-04-05',
   },
@@ -163,7 +181,7 @@ Quick-start 7-day reset:
 - Days 5-7: add fermented food daily, one longer nature walk, and audit one boundary to set for the week ahead.`,
     image:
       'https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=1400&q=80&sat=-8',
-    author: 'Jane Doe, Nutrition & Recovery Coach',
+    review: { status: 'held', note: HELD_NOTE },
     tags: ['Self-care', 'Recovery', 'Lifestyle Medicine', 'Sleep'],
     publishDate: '2024-03-28',
   },

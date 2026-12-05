@@ -1,38 +1,79 @@
-import React from 'react'
-import { Routes, Route } from 'react-router-dom'
+import React, { Suspense, lazy, useEffect } from 'react'
+import { Routes, Route, useLocation } from 'react-router-dom'
 import Home from './pages/Home'
-import Articles from './pages/Articles'
-import ArticleDetail from './pages/ArticleDetail'
-import About from './pages/About'
-import Contact from './pages/Contact'
-import HowItWorks from './pages/HowItWorks'
-import MenopauseAssessment from './pages/MenopauseAssessment'
-import NotFound from './pages/NotFound'
-import Header from './components/Header'
-import Footer from './components/Footer'
+import Header from './components/layout/Header'
+import Footer from './components/layout/Footer'
 import SkipToContent from './components/SkipToContent'
-import ConsentBanner from './components/ConsentBanner'
 import LiquidBackground from './components/LiquidBackground'
+import ConsentBanner from './components/ConsentBanner'
+import { StickyAppointmentBar } from './components/site/Blocks'
+import { trackPageView } from './privacy/analytics'
+import { IS_PREVIEW } from './config/facts'
+
+const Consultation = lazy(() => import('./pages/Consultation'))
+const Fees = lazy(() => import('./pages/Fees'))
+const About = lazy(() => import('./pages/About'))
+const HowItWorks = lazy(() => import('./pages/HowItWorks'))
+const Contact = lazy(() => import('./pages/Contact'))
+const Book = lazy(() => import('./pages/Book'))
+const Articles = lazy(() => import('./pages/Articles'))
+const ArticleDetail = lazy(() => import('./pages/ArticleDetail'))
+const MenopauseAssessment = lazy(() => import('./pages/MenopauseAssessment'))
+const NotFound = lazy(() => import('./pages/NotFound'))
+const Policies = {
+  Privacy: lazy(() => import('./pages/Policies').then((m) => ({ default: m.Privacy }))),
+  Cookies: lazy(() => import('./pages/Policies').then((m) => ({ default: m.Cookies }))),
+  Complaints: lazy(() => import('./pages/Policies').then((m) => ({ default: m.Complaints }))),
+  BookingTerms: lazy(() => import('./pages/Policies').then((m) => ({ default: m.BookingTerms }))),
+  Accessibility: lazy(() => import('./pages/Policies').then((m) => ({ default: m.Accessibility }))),
+}
+
+/** Scroll to top on navigation (unless going to an anchor) and record allowed page views. */
+function RouteEffects() {
+  const { pathname, hash } = useLocation()
+  useEffect(() => {
+    if (!hash) window.scrollTo(0, 0)
+    trackPageView(pathname)
+  }, [pathname, hash])
+  return null
+}
 
 export default function App() {
   return (
-    <div className="relative min-h-screen flex flex-col font-sans text-brand-deep">
+    <div className="flex min-h-screen flex-col">
       <LiquidBackground />
       <SkipToContent />
+      {IS_PREVIEW && (
+        <div className="no-print bg-[#5c3b00] px-4 py-1.5 text-center text-sm font-semibold text-white">
+          Preview build: not for public use. Marked items are unverified.
+        </div>
+      )}
       <Header />
-      <main className="flex-1 relative z-10">
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/articles" element={<Articles />} />
-          <Route path="/articles/:slug" element={<ArticleDetail />} />
-          <Route path="/about" element={<About />} />
-          <Route path="/contact" element={<Contact />} />
-          <Route path="/how-it-works" element={<HowItWorks />} />
-          <Route path="/menopause-assessment" element={<MenopauseAssessment />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+      <RouteEffects />
+      <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
+        <Suspense fallback={<div className="container-site min-h-[100svh] py-16" role="status">Loading…</div>}>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/menopause-consultation" element={<Consultation />} />
+            <Route path="/fees" element={<Fees />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/how-it-works" element={<HowItWorks />} />
+            <Route path="/contact" element={<Contact />} />
+            <Route path="/book" element={<Book />} />
+            <Route path="/menopause-assessment" element={<MenopauseAssessment />} />
+            <Route path="/articles" element={<Articles />} />
+            <Route path="/articles/:slug" element={<ArticleDetail />} />
+            <Route path="/privacy" element={<Policies.Privacy />} />
+            <Route path="/cookies" element={<Policies.Cookies />} />
+            <Route path="/complaints" element={<Policies.Complaints />} />
+            <Route path="/booking-terms" element={<Policies.BookingTerms />} />
+            <Route path="/accessibility" element={<Policies.Accessibility />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </Suspense>
       </main>
       <Footer />
+      <StickyAppointmentBar />
       <ConsentBanner />
     </div>
   )

@@ -1,55 +1,94 @@
-import React, { useState } from 'react'
-import ContactForm from '../components/ContactForm'
-import CalendlyInlineWidget from '../components/CalendlyInlineWidget'
+import React from 'react'
+import { Link } from 'react-router-dom'
+import { CLINIC } from '../config/clinic'
+import { FactText, IS_PREVIEW, canShow, isVerified } from '../config/facts'
 import { routeMeta, usePageMetadata } from '../hooks/usePageMetadata'
-import { CALENDLY_URL } from '../config/site'
-import { openCalendlyPopup } from '../utils/openCalendly'
+import ContactForm from '../components/ContactForm'
+import { PageIntro } from '../components/site/Blocks'
+import { BOOKING_LABEL } from '../config/facts'
+import { MESSAGES_NOT_MONITORED_FOR_URGENT, URGENT_SHORT } from '../content/safety'
 
 export default function Contact() {
-  const [submitted, setSubmitted] = useState(false)
   usePageMetadata(routeMeta('/contact'))
+  const p = CLINIC.provider
+  const showWhatsapp = isVerified(p.whatsapp) || IS_PREVIEW
 
   return (
-    <main id="main" className="mx-auto max-w-6xl px-6 py-20">
-      <div className="relative overflow-hidden rounded-[36px] px-10 py-12 luxe-shell">
-        <div className="absolute inset-0 bg-hero-sheen opacity-55" aria-hidden />
-        <div className="relative max-w-2xl text-brand-deep">
-          <span className="inline-flex items-center gap-2 rounded-full px-4 py-1 text-xs uppercase tracking-[0.45em] text-brand luxe-chip">
-            <span className="h-2 w-2 rounded-full bg-brand-sky" aria-hidden />
-            Let’s collaborate
-          </span>
-          <h1 className="mt-4 text-4xl font-display md:text-[2.7rem]">Contact Clinic Alpha</h1>
-          {!submitted && (
-            <p className="mt-4 text-sm text-neutral-700">
-              Share a few details about what you’re exploring — appointments, partnerships, or media. We’ll reply within two
-              business days.
-            </p>
-          )}
-        </div>
-        <ContactForm onSuccess={() => setSubmitted(true)} />
+    <div className="container-site py-10 sm:py-14">
+      <PageIntro eyebrow="Contact" title="Contact the clinic">
+        <p>Choose the route that matches what you need.</p>
+      </PageIntro>
+
+      <div className="mt-10 grid gap-6 md:grid-cols-2">
+        <section aria-labelledby="appt-help" className="sheen-panel p-6 sm:p-8">
+          <h2 id="appt-help" className="font-display text-2xl text-navy">Appointments</h2>
+          <p className="mt-2 text-[1.0625rem]">To arrange a first consultation or a follow-up, send a short request.</p>
+          <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <Link to="/book" className="btn-navy">{BOOKING_LABEL}</Link>
+            <Link to="/book?type=follow-up" className="btn-outline">Arrange a follow-up</Link>
+          </div>
+        </section>
+        <section aria-labelledby="direct" className="glass-card p-6 sm:p-8">
+          <h2 id="direct" className="font-display text-2xl text-navy">Other ways to reach us</h2>
+          <dl className="mt-3 space-y-3 text-[1.0625rem]">
+            <div>
+              <dt className="font-semibold">Email</dt>
+              <dd><FactText fact={p.adminEmail} format={(e) => <a className="text-link" href={`mailto:${e}`}>{e}</a>} /></dd>
+            </div>
+            {canShow(p.phone) && (
+              <div>
+                <dt className="font-semibold">Phone</dt>
+                <dd><FactText fact={p.phone} /></dd>
+              </div>
+            )}
+            {showWhatsapp && (
+              <div>
+                <dt className="font-semibold">WhatsApp (administrative only)</dt>
+                <dd>
+                  <FactText fact={p.whatsapp} format={(n) => (
+                    <a className="text-link" href={`https://wa.me/${n}`} target="_blank" rel="noopener noreferrer">
+                      Message us on WhatsApp<span className="sr-only"> (opens WhatsApp)</span>
+                    </a>
+                  )} />
+                  <p className="mt-1 text-base text-ink-muted">
+                    Optional. Please don’t send symptoms, medical history or reports by WhatsApp. Use it only for practical
+                    questions such as appointment times.
+                  </p>
+                </dd>
+              </div>
+            )}
+            {canShow(p.openingHours) && (
+              <div>
+                <dt className="font-semibold">When we reply</dt>
+                <dd><FactText fact={p.openingHours} /></dd>
+              </div>
+            )}
+          </dl>
+        </section>
       </div>
-      <section className="relative mt-12 overflow-hidden rounded-[32px] p-8 luxe-shell">
-        <div className="absolute inset-0 bg-gradient-to-r from-brand-tint/25 via-white to-accent-soft/22 opacity-65" aria-hidden />
-        <div className="relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-          <div className="max-w-2xl text-brand-deep">
-            <h3 className="text-2xl font-display md:text-[2.2rem]">Prefer to book straight away?</h3>
-            <p className="mt-3 text-sm text-neutral-700">
-              Reserve a complimentary 15-minute discovery call to clarify your symptoms, map next steps, and confirm if
-              our functional approach is the right fit.
+
+      <section aria-labelledby="message-title" className="mt-12 grid gap-8 lg:grid-cols-[1.2fr_0.8fr]">
+        <div>
+          <h2 id="message-title" className="font-display text-2xl text-navy">Send a message</h2>
+          <div className="mt-4">
+            <ContactForm />
+          </div>
+        </div>
+        <aside className="space-y-5 text-base">
+          <div className="glass-card p-6">
+            <p className="font-semibold">Need urgent help?</p>
+            <p className="mt-1">{URGENT_SHORT}</p>
+            <p className="mt-2 text-ink-muted">{MESSAGES_NOT_MONITORED_FOR_URGENT}</p>
+          </div>
+          <div className="glass-card p-6">
+            <p className="font-semibold">Complaints and your data</p>
+            <p className="mt-1">
+              <Link to="/complaints" className="text-link">How to make a complaint</Link> ·{' '}
+              <Link to="/privacy" className="text-link">Your data rights</Link>
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => openCalendlyPopup(CALENDLY_URL)}
-            className="inline-flex items-center justify-center rounded-full px-6 py-3 text-sm font-semibold btn-glow btn-primary"
-          >
-            Open booking popup
-          </button>
-        </div>
-        <div className="relative mt-8 overflow-hidden rounded-[28px] p-4 luxe-card">
-          <CalendlyInlineWidget />
-        </div>
+        </aside>
       </section>
-    </main>
+    </div>
   )
 }

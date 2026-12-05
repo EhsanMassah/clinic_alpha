@@ -1,109 +1,62 @@
+// Colours are literal space-separated RGB so Tailwind's opacity modifiers produce valid CSS.
+// Keep them in step with the tokens at the top of src/styles/tailwind.css.
+const rgb = (triplet) => `rgb(${triplet} / <alpha-value>)`
+
 module.exports = {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
       colors: {
+        // Luxury tonal palette: ivory and sand surfaces, deep navy, champagne gold, misty blue-grey.
+        paper: { DEFAULT: rgb('247 244 238'), deep: rgb('239 233 223') },
+        ink: { DEFAULT: rgb('20 26 40'), muted: rgb('84 88 100') },
+        navy: { DEFAULT: rgb('18 33 61'), hover: rgb('34 52 86') },
+        peach: { DEFAULT: rgb('236 224 200'), deep: rgb('104 76 30') },
+        sky: { DEFAULT: rgb('233 237 241'), bright: rgb('176 146 92') },
+        line: { DEFAULT: rgb('224 217 205') },
+        gold: { DEFAULT: rgb('176 146 92'), soft: rgb('226 210 176') },
+        // Legacy names kept for the questionnaire and report styles.
         brand: {
-          DEFAULT: 'rgb(var(--brand) / <alpha-value>)',
-          deep: 'rgb(var(--brand-deep) / <alpha-value>)',
-          night: 'rgb(var(--brand-night) / <alpha-value>)',
-          sky: 'rgb(var(--brand-sky) / <alpha-value>)',
-          mist: 'rgb(var(--brand-mist) / <alpha-value>)',
-          tint: 'rgb(var(--brand-tint) / <alpha-value>)',
+          DEFAULT: rgb('25 76 125'),
+          deep: rgb('16 38 74'),
+          night: rgb('10 21 45'),
+          sky: rgb('104 198 255'),
+          mist: rgb('188 225 255'),
+          tint: rgb('226 242 255'),
         },
-        cream: {
-          DEFAULT: 'rgb(var(--cream) / <alpha-value>)',
-          soft: 'rgb(var(--cream-soft) / <alpha-value>)',
-          warm: 'rgb(var(--cream-warm) / <alpha-value>)',
-        },
-        // Literal palette for the menopause assessment pages. The var()-based colours in this
-        // file expand to comma-separated rgb() with a slash alpha, which browsers reject.
+        cream: { DEFAULT: rgb('248 246 242'), soft: rgb('244 242 238'), warm: rgb('228 220 210') },
         ca: {
-          deep: 'rgb(16 38 74 / <alpha-value>)',
-          brand: 'rgb(25 76 125 / <alpha-value>)',
-          sky: 'rgb(104 198 255 / <alpha-value>)',
-          mist: 'rgb(188 225 255 / <alpha-value>)',
-          tint: 'rgb(226 242 255 / <alpha-value>)',
-          accent: 'rgb(251 188 94 / <alpha-value>)',
-          ink700: 'rgb(46 58 81 / <alpha-value>)',
-          ink500: 'rgb(92 103 128 / <alpha-value>)',
-          line: 'rgb(213 219 231 / <alpha-value>)',
-          wash: 'rgb(240 244 248 / <alpha-value>)',
+          deep: rgb('22 40 75'),
+          brand: rgb('25 76 125'),
+          sky: rgb('104 198 255'),
+          mist: rgb('188 225 255'),
+          tint: rgb('222 235 246'),
+          accent: rgb('246 221 200'),
+          ink700: rgb('46 58 81'),
+          ink500: rgb('75 85 102'),
+          line: rgb('213 219 231'),
+          wash: rgb('243 239 233'),
         },
-        accent: {
-          DEFAULT: 'rgb(var(--accent) / <alpha-value>)',
-          soft: 'rgb(var(--accent-soft) / <alpha-value>)',
-          bold: 'rgb(var(--accent-bold) / <alpha-value>)',
-        },
+        accent: { DEFAULT: rgb('251 188 94'), soft: rgb('255 213 140'), bold: rgb('203 133 32') },
         neutral: {
-          900: 'rgb(var(--neutral-900) / <alpha-value>)',
-          700: 'rgb(var(--neutral-700) / <alpha-value>)',
-          500: 'rgb(var(--neutral-500) / <alpha-value>)',
-          300: 'rgb(var(--neutral-300) / <alpha-value>)',
-          200: 'rgb(var(--neutral-200) / <alpha-value>)',
-          100: 'rgb(var(--neutral-100) / <alpha-value>)',
+          900: rgb('25 36 51'),
+          700: rgb('52 62 80'),
+          500: rgb('75 85 102'),
+          300: rgb('182 191 210'),
+          200: rgb('226 220 211'),
+          100: rgb('243 239 233'),
         },
       },
       fontFamily: {
-        sans: ['"Plus Jakarta Sans"', 'Inter', 'ui-sans-serif', 'system-ui'],
-        display: ['"Fraunces"', '"Playfair Display"', 'serif'],
-        serif: ['"Fraunces"', '"Playfair Display"', 'serif'],
-      },
-      keyframes: {
-        float: {
-          '0%': { transform: 'translate3d(0, 0, 0)' },
-          '50%': { transform: 'translate3d(0, -10px, 0)' },
-          '100%': { transform: 'translate3d(0, 0, 0)' },
-        },
-        fadeIn: {
-          '0%': { opacity: '0', transform: 'translateY(10px)' },
-          '100%': { opacity: '1', transform: 'translateY(0)' },
-        },
-        fadeInUp: {
-          '0%': { opacity: '0', transform: 'translateY(18px) scale(0.98)' },
-          '100%': { opacity: '1', transform: 'translateY(0) scale(1)' },
-        },
-        pulseGlow: {
-          '0%, 100%': { boxShadow: '0 0 0 0 rgba(99, 198, 255, 0)' },
-          '50%': { boxShadow: '0 0 0 18px rgba(99, 198, 255, 0.16)' },
-        },
-        shimmer: {
-          '0%': { backgroundPosition: '200% 0' },
-          '100%': { backgroundPosition: '-200% 0' },
-        },
-        rise: {
-          '0%': { transform: 'translateY(12px)', opacity: '0' },
-          '100%': { transform: 'translateY(0)', opacity: '1' },
-        },
-        tilt: {
-          '0%': { transform: 'rotateX(0deg) rotateY(0deg)' },
-          '50%': { transform: 'rotateX(3deg) rotateY(-3deg)' },
-          '100%': { transform: 'rotateX(0deg) rotateY(0deg)' },
-        },
-      },
-      animation: {
-        float: 'float 8s ease-in-out infinite',
-        fadeIn: 'fadeIn 680ms cubic-bezier(0.16, 1, 0.3, 1) both',
-        fadeInUp: 'fadeInUp 720ms cubic-bezier(0.16, 1, 0.3, 1) both',
-        pulseGlow: 'pulseGlow 7s ease-in-out infinite',
-        shimmer: 'shimmer 2.8s linear infinite',
-        rise: 'rise 820ms cubic-bezier(0.16, 1, 0.3, 1) both',
-        tilt: 'tilt 12s ease-in-out infinite',
+        sans: ['"Plus Jakarta Sans Variable"', '"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        display: ['"Fraunces Variable"', '"Fraunces"', 'Georgia', 'serif'],
+        serif: ['"Fraunces Variable"', '"Fraunces"', 'Georgia', 'serif'],
       },
       boxShadow: {
-        glass: '0 32px 76px rgba(10, 21, 45, 0.28)',
-        glow: '0 26px 58px rgba(25, 76, 125, 0.26)',
-        'glow-soft': '0 18px 46px rgba(16, 38, 74, 0.18)',
-      },
-      backgroundImage: {
-        'hero-radial':
-          'radial-gradient(circle at 14% 20%, rgba(var(--brand-sky), 0.36), rgba(var(--brand-night), 0.04))',
-        'hero-sheen':
-          'linear-gradient(135deg, rgba(var(--brand-tint), 0.48) 0%, rgba(var(--accent-soft), 0.32) 55%, rgba(255, 255, 255, 0.82) 100%)',
-        'surface-glow':
-          'radial-gradient(circle at top, rgba(var(--brand-mist), 0.25), transparent 70%)',
-        'grid-soft':
-          'linear-gradient(transparent 96%, rgba(255, 255, 255, 0.08) 97%), linear-gradient(90deg, transparent 96%, rgba(255, 255, 255, 0.08) 97%)',
+        glass: '0 32px 76px rgba(10, 21, 45, 0.22)',
+        glow: '0 26px 58px rgba(25, 76, 125, 0.22)',
+        'glow-soft': '0 18px 46px rgba(16, 38, 74, 0.14)',
+        soft: '0 18px 46px rgba(16, 38, 74, 0.10)',
       },
     },
   },

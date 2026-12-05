@@ -1,47 +1,64 @@
 import React, { useMemo } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import SocialShare from '../components/SocialShare'
-import RelatedArticles from '../components/RelatedArticles'
-import { CALENDLY_URL } from '../config/site'
-import { openCalendlyPopup } from '../utils/openCalendly'
 import { absoluteUrl, usePageMetadata } from '../hooks/usePageMetadata'
 import { useStructuredData } from '../hooks/useStructuredData'
 import seo from '../config/seo.json'
 import { useContentfulArticle } from '../hooks/useContentfulArticles'
+import { isApproved } from '../content/articles'
+import { IS_PREVIEW } from '../config/facts'
+import ReportPanel from '../components/site/ReportPanel'
+
+/** Held articles keep their URL (inbound links still work) but show a review notice and are noindexed. */
+function HeldNotice() {
+  return (
+    <div className="container-site py-10 sm:py-14">
+      <div className="max-w-2xl">
+        <h1 className="font-display text-[2.15rem] leading-tight text-navy sm:text-[2.6rem]">This article is being reviewed</h1>
+        <p className="mt-4 text-lg">
+          We are checking it against current guidance. It will be back once a clinician has reviewed it.
+        </p>
+        <ul className="mt-6 space-y-2 text-lg">
+          <li><Link to="/articles" className="text-link">Other articles</Link></li>
+          <li><Link to="/menopause-assessment" className="text-link">Free menopause symptom report</Link></li>
+          <li><Link to="/menopause-consultation" className="text-link">Private consultations and fees</Link></li>
+        </ul>
+      </div>
+    </div>
+  )
+}
 
 export default function ArticleDetail() {
   const { slug } = useParams()
-  const { article, loading, error } = useContentfulArticle(slug)
-  const pageTitle = article ? `${article.title} | Clinic Alpha` : 'Article | Clinic Alpha'
-  const pageDescription =
-    article?.excerpt ?? "Explore evidence-led resources on women's hormone health from Clinic Alpha."
-  const body = article?.body ?? article?.excerpt ?? ''
-  const bodyParagraphs = body.split(/\n\s*\n/).filter((paragraph) => paragraph.trim().length > 0)
+  const { article, loading } = useContentfulArticle(slug)
+  const approved = article ? isApproved(article) : false
+  const visible = article && (approved || IS_PREVIEW)
+  const paragraphs = (article?.body ?? '').split(/\n\s*\n/).filter((p) => p.trim())
 
   usePageMetadata({
-    title: pageTitle,
-    description: pageDescription,
+    title: article && approved ? `${article.title} | Clinic Alpha` : 'Article | Clinic Alpha',
+    description: approved ? article?.excerpt : 'This article is being reviewed.',
     path: slug ? `/articles/${slug}` : undefined,
-    image: article?.image,
+    image: approved ? article?.image : undefined,
     type: 'article',
-    noindex: !loading && !article,
+    noindex: !approved,
   })
 
-  const articleJson = useMemo(() => {
-    if (!article) return null
+  const json = useMemo(() => {
+    if (!article || !approved) return null
     const url = absoluteUrl(`/articles/${article.slug}`)
     return JSON.stringify({
       '@context': 'https://schema.org',
       '@graph': [
         {
-          '@type': 'BlogPosting',
+          '@type': 'Article',
           headline: article.title,
           description: article.excerpt,
-          image: absoluteUrl(article.image ?? seo.defaultImage),
+          ...(article.image ? { image: article.image } : {}),
           ...(article.publishDate ? { datePublished: article.publishDate } : {}),
+          dateModified: article.review.reviewedOn,
           mainEntityOfPage: url,
           inLanguage: 'en-GB',
-          author: { '@type': 'Organization', name: seo.siteName, url: `${seo.siteUrl}/` },
+          author: { '@type': 'Person', name: article.author },
           publisher: { '@id': `${seo.siteUrl}/#organization` },
         },
         {
@@ -54,97 +71,61 @@ export default function ArticleDetail() {
         },
       ],
     })
-  }, [article])
-  useStructuredData(articleJson, 'ld-page')
+  }, [article, approved])
+  useStructuredData(json, 'ld-page')
 
-  if (loading) {
-    return (
-      <main id="main" className="mx-auto max-w-6xl px-6 py-20">
-        <div className="rounded-[28px] p-8 text-sm text-brand-deep/70 luxe-card">
-          Loading article…
-        </div>
-      </main>
-    )
-  }
-
+  if (loading) return <div className="container-site py-14" role="status">Loading article…</div>
   if (!article) {
     return (
-      <main id="main" className="mx-auto max-w-6xl px-6 py-20">
-        <div className="rounded-[28px] p-8 luxe-card">
-          <h1 className="text-2xl font-display text-brand-deep">Article not found</h1>
-          <p className="mt-2 text-sm text-neutral-700">
-            Try our <Link to="/articles" className="link-underline">articles</Link> list.
-          </p>
-          {error && <p className="mt-4 text-sm text-accent-bold">{error}</p>}
-        </div>
-      </main>
+      <div className="container-site py-14">
+        <h1 className="font-display text-3xl text-navy">Article not found</h1>
+        <p className="mt-3 text-lg">Try the <Link to="/articles" className="text-link">articles list</Link>.</p>
+      </div>
     )
   }
+  if (!visible) return <HeldNotice />
 
   return (
-    <main id="main" className="mx-auto max-w-6xl px-6 py-20">
-      <article className="relative overflow-hidden rounded-[36px] p-10 animate-fadeInUp luxe-shell">
-        <div className="absolute inset-0 bg-hero-sheen opacity-55" aria-hidden />
-        <div className="relative flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div>
-            <span className="inline-flex items-center gap-2 rounded-full px-4 py-1 text-xs uppercase tracking-[0.45em] text-brand luxe-chip">
-              <span className="h-2 w-2 rounded-full bg-brand-sky" aria-hidden />
-              In-depth
-            </span>
-            <h1 className="mt-4 text-4xl font-display text-brand-deep md:text-[2.8rem]">{article.title}</h1>
-          </div>
-          <div className="text-sm text-neutral-700">
-            <div>By {article.author}</div>
-            {article.tags && article.tags.length > 0 && (
-              <div className="mt-1 uppercase tracking-[0.3em] text-brand/70">{article.tags.join(' • ')}</div>
-            )}
-          </div>
-        </div>
-        <p className="relative mt-6 text-lg text-neutral-700">{article.excerpt}</p>
-        {article.image && (
-          <figure className="relative mt-8 overflow-hidden rounded-[28px] border border-white/50 bg-white/70">
-            <div className="absolute inset-0 bg-hero-sheen opacity-50" aria-hidden />
-            <img
-              src={article.image}
-              alt={article.title}
-              className="relative aspect-[16/9] w-full object-cover"
-              loading="lazy"
-            />
-          </figure>
+    <div className="container-site py-10 sm:py-14">
+      <article className="mx-auto max-w-[46rem]">
+        {IS_PREVIEW && !approved && (
+          <p className="preview-note">
+            <strong>Preview only: held for clinical review.</strong> {article.review.note} Production shows a “being reviewed” page at this URL.
+          </p>
         )}
-        <div className="relative mt-8 space-y-6 text-neutral-700 leading-relaxed">
-          {bodyParagraphs.map((paragraph, idx) => (
-            <p key={idx} className="text-base whitespace-pre-line">
-              {paragraph.trim()}
-            </p>
+        <p className="eyebrow"><Link to="/articles" className="hover:underline">Articles</Link></p>
+        <h1 className="mt-2 font-display text-[2.15rem] leading-[1.12] text-navy sm:text-[2.6rem]">{article.title}</h1>
+        {approved && (
+          <p className="mt-4 text-base text-ink-muted">
+            By {article.author} · Clinically reviewed by {article.review.reviewedBy} on {article.review.reviewedOn}
+          </p>
+        )}
+        {article.excerpt && <p className="mt-5 text-xl leading-relaxed">{article.excerpt}</p>}
+        <div className="prose-site mt-8">
+          {paragraphs.map((p, i) => (
+            <p key={i} className="whitespace-pre-line">{p.trim()}</p>
           ))}
         </div>
-        <div className="relative mt-12 flex flex-col gap-6 border-t border-white/50 pt-6">
-          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-            <div className="text-xs uppercase tracking-[0.4em] text-brand/70">Share</div>
-            <SocialShare title={article.title} url={window.location.href} />
-          </div>
-          <div className="relative overflow-hidden rounded-[28px] p-6 md:flex md:items-center md:justify-between luxe-card">
-            <div className="absolute inset-0 bg-gradient-to-r from-brand-tint/25 via-white to-accent-soft/22 opacity-25" aria-hidden />
-            <div className="relative">
-              <h3 className="text-lg font-semibold text-brand-deep md:text-xl">Ready to personalise this guidance?</h3>
-              <p className="mt-2 text-sm text-neutral-700">
-                Book a complimentary discovery call to map your hormone goals and architect an action plan with our team.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => openCalendlyPopup(CALENDLY_URL)}
-              className="relative mt-4 inline-flex items-center justify-center rounded-full px-5 py-2.5 text-sm font-semibold btn-glow btn-primary md:mt-0"
-            >
-              Book 15-minute consult
-            </button>
-          </div>
-        </div>
-        <div className="relative">
-          <RelatedArticles tags={article.tags} />
-        </div>
+        {approved && article.review.references && article.review.references.length > 0 && (
+          <section aria-labelledby="refs" className="mt-10 border-t border-line pt-6">
+            <h2 id="refs" className="font-display text-xl text-navy">Sources</h2>
+            <ul className="mt-3 list-disc space-y-1 pl-5">
+              {article.review.references.map((r) => (
+                <li key={r.url}><a className="text-link" href={r.url} rel="noopener noreferrer" target="_blank">{r.title}</a></li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <p className="mt-10 rounded-xl border border-line bg-white p-5 text-base">
+          This article is general information, not personal medical advice.
+        </p>
       </article>
-    </main>
+      <div className="mt-12">
+        <ReportPanel />
+      </div>
+      <p className="mt-8 text-center text-lg">
+        Prefer to talk it through? <Link to="/menopause-consultation" className="text-link">See private consultations and fees</Link>
+      </p>
+    </div>
   )
 }

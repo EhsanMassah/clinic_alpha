@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
-import clinicAlphaLogo from '../../../images/clinicalpha-logo.png'
+import clinicAlphaLogo from '../../../images/clinicalpha-logo-160.png'
+import { CLINIC } from '../../config/clinic'
 import {
   ALCOHOL_OPTIONS,
   Answers,
@@ -7,7 +8,6 @@ import {
   CONDITION_OPTIONS,
   CONTRACEPTION_OPTIONS,
   CYCLE_OPTIONS,
-  DEMO_ANSWERS,
   DISCUSS_OPTIONS,
   DURATION_OPTIONS,
   EXERCISE_OPTIONS,
@@ -79,17 +79,13 @@ type Props = {
   answers: Answers
   result: AssessmentResult
   completedOn: Date
-  /**
-   * Preview mode: only the header and summary are real. Everything below is blurred and
-   * filled with sample data, so the patient's detail cannot be read out of the page.
-   */
-  teaser?: boolean
 }
 
-const TEASER_HEIGHT = 640
+/** Interpretive outputs stay off until a clinician approves the rules (src/config/clinic.ts). */
+const { showCycleStage, showSeverityBands, showDiscussionPoints } = CLINIC.clinical
 
-export default function AssessmentReport({ answers: a, result, completedOn, teaser = false }: Props) {
-  const body = teaser ? DEMO_ANSWERS : a
+export default function AssessmentReport({ answers: a, result, completedOn }: Props) {
+  const body = a
   const name = [a.firstName, a.lastName].map((s) => s.trim()).filter(Boolean).join(' ')
   const dobLine = `${formatDate(a.dob)}${result.age !== null ? ` (${result.age} yrs)` : ''}`
   const measures = [
@@ -105,16 +101,7 @@ export default function AssessmentReport({ answers: a, result, completedOn, teas
   const tried = labelsFor(TRIED_OPTIONS, a.tried, true)
   const discuss = labelsFor(DISCUSS_OPTIONS, body.discuss, true)
 
-  // In preview mode the lower part of the page is decorative: blurred, inert and hidden from
-  // assistive technology.
-  const Lower = ({ children }: { children: React.ReactNode }) =>
-    teaser ? (
-      <div className="rpt-blur" aria-hidden>
-        {children}
-      </div>
-    ) : (
-      <>{children}</>
-    )
+  const Lower = ({ children }: { children: React.ReactNode }) => <>{children}</>
 
   const footBar = (page: number) => (
     <div className="rpt-foot-bar">
@@ -128,12 +115,12 @@ export default function AssessmentReport({ answers: a, result, completedOn, teas
   return (
     <div className="rpt-root">
       {/* ------------------------------ PAGE 1 ------------------------------ */}
-      <Sheet label={teaser ? 'Report preview' : 'Report page 1 of 2'} height={teaser ? TEASER_HEIGHT : undefined}>
+      <Sheet label="Report page 1 of 2">
         <div className="rpt-head">
           <img src={clinicAlphaLogo} alt="Clinic Alpha" />
           <div className="rpt-head-title">
             <h2 className="rpt-title">Menopause Symptom Report</h2>
-            <p className="rpt-subtitle">Patient-completed summary for GP consultation</p>
+            <p className="rpt-subtitle">Self-reported summary to support a consultation</p>
           </div>
         </div>
 
@@ -158,21 +145,30 @@ export default function AssessmentReport({ answers: a, result, completedOn, teas
 
         <div className="rpt-section">
           <h3 className="rpt-h2">Summary</h3>
-          <div className="rpt-summary">
-            <div className="rpt-tile rpt-tile-main">
-              <span className="rpt-label">Cycle stage (STRAW+10)</span>
-              <span className="rpt-tile-big">{result.stage}</span>
-              <span className="rpt-tile-note">{result.stageDetail}</span>
-            </div>
+          <div className="rpt-summary" data-tiles={showCycleStage ? 5 : 4}>
+            {showCycleStage ? (
+              <div className="rpt-tile rpt-tile-main">
+                <span className="rpt-label">Cycle stage (STRAW+10)</span>
+                <span className="rpt-tile-big">{result.stage}</span>
+                <span className="rpt-tile-note">{result.stageDetail}</span>
+              </div>
+            ) : (
+              <div className="rpt-tile rpt-tile-main">
+                <span className="rpt-label">Periods (as reported)</span>
+                <span className="rpt-tile-big">{labelFor(CYCLE_OPTIONS, a.cycle, true) || 'Not given'}</span>
+              </div>
+            )}
             <div className="rpt-tile">
               <span className="rpt-label">MRS total</span>
               <span className="rpt-tile-score">
                 {result.total}
                 <span> / 44</span>
               </span>
-              <span className="rpt-sev" data-sev={result.totalSeverity}>
-                {result.totalSeverity}
-              </span>
+              {showSeverityBands && (
+                <span className="rpt-sev" data-sev={result.totalSeverity}>
+                  {result.totalSeverity}
+                </span>
+              )}
             </div>
             {result.domains.map((d) => (
               <div className="rpt-tile" key={d.id}>
@@ -181,9 +177,11 @@ export default function AssessmentReport({ answers: a, result, completedOn, teas
                   {d.score}
                   <span> / {d.max}</span>
                 </span>
-                <span className="rpt-sev" data-sev={d.severity}>
-                  {d.severity}
-                </span>
+                {showSeverityBands && (
+                  <span className="rpt-sev" data-sev={d.severity}>
+                    {d.severity}
+                  </span>
+                )}
               </div>
             ))}
           </div>
@@ -210,7 +208,7 @@ export default function AssessmentReport({ answers: a, result, completedOn, teas
                   <React.Fragment key={domain.id}>
                     <tr className="rpt-group">
                       <td colSpan={2}>{domain.label}</td>
-                      <td>{teaser ? '–' : `${domainScore.score} / ${domain.max}`}</td>
+                      <td>{`${domainScore.score} / ${domain.max}`}</td>
                     </tr>
                     {MRS_ITEMS.filter((item) => item.domain === domain.id).map((item) => {
                       const value = body.mrs[item.id] ?? 0
@@ -293,11 +291,10 @@ export default function AssessmentReport({ answers: a, result, completedOn, teas
 
         </Lower>
 
-        {!teaser && <div className="rpt-foot">{footBar(1)}</div>}
+        <div className="rpt-foot">{footBar(1)}</div>
       </Sheet>
 
       {/* ------------------------------ PAGE 2 ------------------------------ */}
-      {!teaser && (
       <Sheet label="Report page 2 of 2">
         <div className="rpt-head rpt-head-compact">
           <div>
@@ -306,7 +303,7 @@ export default function AssessmentReport({ answers: a, result, completedOn, teas
               {name || 'Patient'} · DOB {formatDate(a.dob)}
             </span>
           </div>
-          <h2 className="rpt-title">History &amp; points for discussion</h2>
+          <h2 className="rpt-title">{CLINIC.clinical.showDiscussionPoints ? <>History &amp; points for discussion</> : <>History and background</>}</h2>
         </div>
 
         <div className="rpt-section rpt-cols">
@@ -392,28 +389,40 @@ export default function AssessmentReport({ answers: a, result, completedOn, teas
           </div>
         </div>
 
-        <div className="rpt-section">
-          <h3 className="rpt-h2">
-            Points for discussion
-            <small>Generated from the answers above with reference to NICE guidance</small>
-          </h3>
-          {result.flags.length ? (
-            <ul className="rpt-flags">
-              {result.flags.map((flag) => (
-                <li key={flag.title} data-priority={flag.priority ? 1 : 0}>
-                  <span className="rpt-flag-tag">{flag.priority ? 'Priority' : 'Note'}</span>
-                  <span>
-                    <b>{flag.title}.</b> {flag.detail}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : (
+        {showDiscussionPoints ? (
+          <div className="rpt-section">
+            <h3 className="rpt-h2">
+              Points for discussion
+              <small>Generated from the answers above with reference to NICE guidance</small>
+            </h3>
+            {result.flags.length ? (
+              <ul className="rpt-flags">
+                {result.flags.map((flag) => (
+                  <li key={flag.title} data-priority={flag.priority ? 1 : 0}>
+                    <span className="rpt-flag-tag">{flag.priority ? 'Priority' : 'Note'}</span>
+                    <span>
+                      <b>{flag.title}.</b> {flag.detail}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="rpt-box">
+                <p className="rpt-text rpt-muted">No specific points were identified from the answers given.</p>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="rpt-section">
             <div className="rpt-box">
-              <p className="rpt-text rpt-muted">No specific points were identified from the answers given.</p>
+              <h3 className="rpt-h2">About this summary</h3>
+              <p className="rpt-text">
+                This summary records the answers as the person gave them, with Menopause Rating Scale item scores. It does
+                not contain a diagnosis, a menopause stage or treatment recommendations.
+              </p>
             </div>
-          )}
-        </div>
+          </div>
+        )}
 
         <div className="rpt-section rpt-notes">
           <h3 className="rpt-h2">Clinician notes</h3>
@@ -423,15 +432,14 @@ export default function AssessmentReport({ answers: a, result, completedOn, teas
         <div className="rpt-foot">
           <p className="rpt-foot-refs">
             <b>About this report.</b> Symptom scores use the Menopause Rating Scale (Heinemann et al., Health Qual Life
-            Outcomes 2003;1:28 and 2004;2:45). Severity bands: total 0–4 none or minimal, 5–8 mild, 9–16 moderate, 17+
-            severe. Cycle stage follows STRAW+10 (Harlow et al., Menopause 2012;19:387–395). Discussion points refer to
-            NICE NG23 Menopause: identification and management, NICE NG12 and FSRH guidance. All information is
+            Outcomes 2003;1:28). Each item is rated 0 (none) to 4 (very severe); domain and total scores are sums of item
+            ratings.{showSeverityBands && ' Severity bands follow Heinemann et al. 2004;2:45.'}
+            {showCycleStage && ' Cycle stage follows STRAW+10 (Harlow et al., Menopause 2012).'} All information is
             self-reported and has not been clinically verified.
           </p>
           {footBar(2)}
         </div>
       </Sheet>
-      )}
     </div>
   )
 }
