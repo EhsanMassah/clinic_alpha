@@ -1,4 +1,5 @@
 {
+  "buildCommand": "SITE_MODE=preview npm run build",
   "trailingSlash": false,
   "rewrites": [
     {

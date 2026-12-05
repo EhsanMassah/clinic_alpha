@@ -1,6 +1,8 @@
 # Launch decision, 5 December 2026
 
-**Nothing is live.** No deployment, ad, campaign, real email or patient contact was made. A production build is blocked by the release check (36 unverified essential facts).
+**Live site runs in preview mode (owner decision, 5 December 2026).** The owner chose to put the rebuilt site on the live domain before the essential facts are confirmed, with no marketing. `vercel.json` sets `"buildCommand": "SITE_MODE=preview npm run build"`, so the live site matches the local preview: draft facts show with visible "unconfirmed" marks, every page is `noindex, nofollow` and `robots.txt` disallows all crawling. No ads or campaigns have started.
+
+To switch to the real production build (verified facts only, indexable, release check enforced), delete that `buildCommand` line once the release check passes (36 unverified essential facts today).
 
 ## Consultation ads → **Hold**
 
