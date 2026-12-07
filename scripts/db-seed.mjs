@@ -72,7 +72,11 @@ export async function seed(connectionString, { log = console.log, synthetic = tr
       if (!exists.rowCount) {
         const p = (await client.query(`insert into practitioners (display_name, professional_body, registration_number) values ('Synthetic Practitioner', 'TEST', 'TEST-0000') returning id`)).rows[0]
         await client.query(`insert into practitioner_services (practitioner_id, service_id) select $1, id from services`, [p.id])
-        log('[seed] synthetic practitioner')
+        // SYNTHETIC hours for development and tests only. Real hours are entered by the clinic.
+        await client.query(`insert into practitioner_schedules (practitioner_id) values ($1)`, [p.id])
+        for (let weekday = 1; weekday <= 5; weekday++)
+          await client.query(`insert into availability_rules (practitioner_id, weekday, start_local, end_local) values ($1, $2, '09:00', '17:00')`, [p.id, weekday])
+        log('[seed] synthetic practitioner (Mon–Fri 09:00–17:00, synthetic hours)')
       }
     }
     await client.query('commit')

@@ -120,6 +120,7 @@ export function sendError(ctx: Ctx, error: unknown) {
   }
   // Log the type and correlation ID only: messages can contain query values.
   console.error('platform: unexpected error', ctx.correlationId, error instanceof Error ? error.name : 'unknown')
+  if (process.env.PLATFORM_DEBUG_ERRORS === '1') console.error(error)
   return sendJson(ctx, 500, { error: { code: 'internal', message: 'Something went wrong. Please try again.' }, correlationId: ctx.correlationId })
 }
 

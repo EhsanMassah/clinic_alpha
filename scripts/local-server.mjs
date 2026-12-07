@@ -42,12 +42,15 @@ Object.assign(process.env, {
   STAFF_AUTH_SECRET: randomBytes(32).toString('base64url'),
   STAFF_AUTH_URL: base,
   BOOKING_ENGINE: 'legacy',
+  CRON_SECRET: 'local-cron-secret-0123456789abcdef',
 })
 
 // Isolated PostgreSQL (PGlite) with migrations and synthetic seed data, unless one is supplied.
 if (!process.env.DATABASE_URL) {
   const local = await startLocalDatabase({ port: port + 10_000 })
   process.env.DATABASE_URL = local.url
+  // PGlite's socket server can't interleave queries from several connections; real PostgreSQL can.
+  process.env.DATABASE_POOL_MAX = '1'
 }
 
 // ---------------------------------------------------------------- mocks

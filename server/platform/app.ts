@@ -4,10 +4,13 @@ import { bookingEngine, databaseConfigured } from './config'
 import { ApiError, assertSameOrigin, createCtx, sendError, sendJson, type Ctx } from './http'
 import { handleStaffAuth } from './auth-route'
 import { staffRoutes } from './routes/staff'
+import { bookingRoutes } from './routes/booking'
+import { staffBookingRoutes } from './routes/staff-booking'
+import { jobRoutes } from './routes/jobs'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-type Route = { method: string; path: RegExp; handler: (ctx: Ctx, params: string[]) => Promise<unknown> }
+type Route = { method: string; path: RegExp; skipOriginCheck?: boolean; handler: (ctx: Ctx, params: string[]) => Promise<unknown> }
 
 const publicRoutes: Route[] = [
   {
@@ -20,7 +23,7 @@ const publicRoutes: Route[] = [
   },
 ]
 
-const routes: Route[] = [...publicRoutes, ...(staffRoutes as unknown as Route[])]
+const routes: Route[] = [...publicRoutes, ...(bookingRoutes as unknown as Route[]), ...(staffRoutes as unknown as Route[]), ...(staffBookingRoutes as unknown as Route[]), ...(jobRoutes as unknown as Route[])]
 
 export async function handler(req: any, res: any) {
   const ctx = createCtx(req, res)
@@ -31,7 +34,7 @@ export async function handler(req: any, res: any) {
     if (!matches.length) throw new ApiError(404, 'not_found', 'Not found.')
     const route = matches.find((r) => r.method === ctx.method)
     if (!route) throw new ApiError(405, 'method_not_allowed', 'Method not allowed.')
-    assertSameOrigin(ctx)
+    if (!route.skipOriginCheck) assertSameOrigin(ctx)
     const result = await route.handler(ctx, (ctx.route.match(route.path) ?? []).slice(1))
     return sendJson(ctx, 200, result)
   } catch (error) {

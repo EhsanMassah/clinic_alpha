@@ -20,6 +20,8 @@ export type Platform = {
   base: string
   db: pg.Pool
   emails: Email[]
+  /** Return true for messages the mock provider should reject with a 500. */
+  failEmail: { when: ((m: Email) => boolean) | null }
   client: () => Client
   stop: () => Promise<void>
 }
@@ -28,11 +30,25 @@ const listen = (server: Server) => new Promise<number>((resolve) => server.liste
 
 export async function startPlatform(): Promise<Platform> {
   const emails: Email[] = []
+  const failEmail: Platform['failEmail'] = { when: null }
+  const seenKeys = new Set<string>()
   const resend = createServer((req, res) => {
     let body = ''
     req.on('data', (c) => (body += c))
     req.on('end', () => {
-      emails.push(JSON.parse(body))
+      const message = JSON.parse(body) as Email
+      if (failEmail.when?.(message)) {
+        res.statusCode = 500
+        return res.end('{}')
+      }
+      // Like Resend: a repeated idempotency key is not delivered twice.
+      const key = String(req.headers['idempotency-key'] ?? '')
+      if (key && seenKeys.has(key)) {
+        res.statusCode = 409
+        return res.end('{}')
+      }
+      if (key) seenKeys.add(key)
+      emails.push(message)
       res.setHeader('Content-Type', 'application/json')
       res.end(JSON.stringify({ id: 'mock-' + emails.length }))
     })
@@ -47,7 +63,8 @@ export async function startPlatform(): Promise<Platform> {
   const base = `http://127.0.0.1:${appPort}`
   Object.assign(process.env, {
     DATABASE_URL: local.url,
-    DATABASE_POOL_MAX: '4',
+    // PGlite's socket server can't interleave queries from several connections; real PostgreSQL can.
+    DATABASE_POOL_MAX: '1',
     STAFF_AUTH_SECRET: randomBytes(32).toString('base64url'),
     STAFF_AUTH_URL: base,
     SITE_URL: base,
@@ -56,6 +73,7 @@ export async function startPlatform(): Promise<Platform> {
     RESEND_API_URL: `http://127.0.0.1:${resendPort}`,
     BOOKING_INBOX: 'clinic@inbox.test',
     BOOKING_ENGINE: 'legacy',
+    CRON_SECRET: 'test-cron-secret-0123456789abcdef',
   })
   const { handler } = await import('../../server/platform/app')
   app.on('request', (req, res) => {
@@ -76,10 +94,13 @@ export async function startPlatform(): Promise<Platform> {
     base,
     db,
     emails,
+    failEmail,
     client: () => new Client(base),
     async stop() {
       const { closePool } = await import('../../server/platform/db')
       const { resetStaffAuth } = await import('../../server/platform/auth')
+      const { setClock } = await import('../../server/platform/clock')
+      setClock(null)
       await closePool()
       resetStaffAuth()
       await db.end()
@@ -93,6 +114,8 @@ export async function startPlatform(): Promise<Platform> {
 /** A browser-like client: keeps cookies and sends the site's Origin header. */
 export class Client {
   cookies = new Map<string, string>()
+  /** Each simulated person connects from their own address, as on the real site. */
+  ip = `198.51.100.${Math.floor(Math.random() * 250) + 1}, 10.0.0.${Math.floor(Math.random() * 250) + 1}`
   constructor(private base: string) {}
 
   async request(method: string, path: string, body?: unknown, headers: Record<string, string> = {}) {
@@ -102,6 +125,7 @@ export class Client {
       headers: {
         ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
         origin: this.base,
+        'x-forwarded-for': this.ip,
         cookie: [...this.cookies].map(([k, v]) => `${k}=${v}`).join('; '),
         ...headers,
       },

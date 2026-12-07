@@ -5,14 +5,13 @@
  * (server/appointments.ts, server/admin.ts), so the browser and the server agree on which
  * times are bookable. All clinic times are UK wall-clock times (Europe/London).
  *
- * How time is reserved: the day is divided into 15-minute cells. A booking claims every cell
- * from its start until its end plus the buffer. The server claims cells with one atomic
- * MSETNX, so two people can never hold overlapping times.
+ * How time is reserved: each booking claims the half-open range [start, end + buffer) in
+ * PostgreSQL (slot_allocations). An exclusion constraint makes overlapping claims impossible,
+ * so this file only decides what to OFFER; the database decides what can be booked.
  */
 import { CLINIC } from '../config/clinic'
 
 export const CLINIC_TZ = 'Europe/London'
-export const CELL_MINUTES = 15
 
 export const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
 export type Weekday = (typeof WEEKDAYS)[number]
@@ -33,8 +32,8 @@ export type ScheduleSettings = {
   weeklyHours: Record<Weekday, TimeRange[]>
   /** Whole days with no online bookings (holidays, training), as YYYY-MM-DD. */
   blockedDates: string[]
-  /** How soon the earliest bookable time can be, in hours from now. */
-  minNoticeHours: number
+  /** How soon the earliest bookable time can be, in minutes from now. */
+  minNoticeMinutes: number
   /** How far ahead people can book, in days (today counts as day 1). */
   horizonDays: number
   /** Gap kept free after each appointment, in minutes. */
@@ -48,7 +47,7 @@ export const STEP_OPTIONS = [15, 30, 45, 60] as const
 export const DEFAULT_SETTINGS: ScheduleSettings = {
   weeklyHours: { mon: [], tue: [], wed: [], thu: [], fri: [], sat: [], sun: [] },
   blockedDates: [],
-  minNoticeHours: 24,
+  minNoticeMinutes: 24 * 60,
   horizonDays: 42,
   bufferMinutes: 15,
   stepMinutes: 30,
@@ -56,14 +55,16 @@ export const DEFAULT_SETTINGS: ScheduleSettings = {
 
 export type AppointmentType = 'new' | 'follow-up'
 
-export const APPOINTMENT_TYPES: Record<AppointmentType, { label: string; short: string; minutes: number; priceGbp: number | null }> = {
+export const APPOINTMENT_TYPES: Record<AppointmentType, { serviceCode: string; label: string; short: string; minutes: number; priceGbp: number | null }> = {
   new: {
+    serviceCode: 'initial-consultation',
     label: 'First consultation',
     short: 'First consultation',
     minutes: CLINIC.appointments.initial.durationMinutes.value ?? 45,
     priceGbp: CLINIC.appointments.initial.priceGbp.value,
   },
   'follow-up': {
+    serviceCode: 'follow-up',
     label: 'Follow-up appointment',
     short: 'Follow-up',
     minutes: CLINIC.appointments.followUp.durationMinutes.value ?? 20,
@@ -71,15 +72,20 @@ export const APPOINTMENT_TYPES: Record<AppointmentType, { label: string; short: 
   },
 }
 
-export type AppointmentStatus = 'requested' | 'confirmed' | 'cancelled'
+export type AppointmentStatus = 'awaiting_confirmation' | 'confirmed' | 'completed' | 'cancelled' | 'no_show'
 
 export const STATUS_LABELS: Record<AppointmentStatus, string> = {
-  requested: 'Awaiting confirmation',
+  awaiting_confirmation: 'Awaiting confirmation',
   confirmed: 'Confirmed',
+  completed: 'Completed',
   cancelled: 'Cancelled',
+  no_show: 'Did not attend',
 }
 
 export type DaySlots = { date: string; times: string[] }
+
+/** A claimed range of time, as UTC milliseconds [start, end). */
+export type Busy = [number, number]
 
 // ---------------------------------------------------------------- dates and times
 
@@ -183,7 +189,7 @@ export function sanitizeSettings(raw: unknown): ScheduleSettings {
   return {
     weeklyHours: Object.fromEntries(WEEKDAYS.map((day) => [day, sanitizeRanges(hours[day])])) as Record<Weekday, TimeRange[]>,
     blockedDates: [...new Set(blocked)].sort().slice(0, 400),
-    minNoticeHours: intIn(r.minNoticeHours, 0, 336, DEFAULT_SETTINGS.minNoticeHours),
+    minNoticeMinutes: intIn(r.minNoticeMinutes, 0, 20160, DEFAULT_SETTINGS.minNoticeMinutes),
     horizonDays: intIn(r.horizonDays, 1, 120, DEFAULT_SETTINGS.horizonDays),
     bufferMinutes: intIn(r.bufferMinutes, 0, 60, DEFAULT_SETTINGS.bufferMinutes),
     stepMinutes: (STEP_OPTIONS as readonly number[]).includes(r.stepMinutes as number) ? (r.stepMinutes as number) : DEFAULT_SETTINGS.stepMinutes,
@@ -195,39 +201,38 @@ export const hasHours = (settings: ScheduleSettings) => WEEKDAYS.some((day) => s
 
 // ---------------------------------------------------------------- free times
 
-/** The 15-minute cells (as "HH:MM") an appointment starting at `time` occupies, buffer included. */
-export function cellsFor(time: string, minutes: number, bufferMinutes: number) {
-  const start = toMinutes(time)
-  const count = Math.ceil((minutes + bufferMinutes) / CELL_MINUTES)
-  return Array.from({ length: count }, (_, i) => toTime(start + i * CELL_MINUTES))
-}
-
 /** Dates people can currently book, from today (UK) for `horizonDays` days. */
 export function bookingWindow(settings: ScheduleSettings, now = new Date()) {
   const today = todayInLondon(now)
   return Array.from({ length: settings.horizonDays }, (_, i) => addDays(today, i))
 }
 
+/** The range an appointment starting at `start` claims, including the buffer after it. */
+export const claimFor = (start: Date, minutes: number, bufferMinutes: number): Busy => [start.getTime(), start.getTime() + (minutes + bufferMinutes) * 60_000]
+
+const overlaps = (a: Busy, b: Busy) => a[0] < b[1] && b[0] < a[1]
+
 /**
- * Free start times for each date. `busy` maps a date to the cells already claimed that day.
- * A time is offered when it fits inside the day's hours, respects the minimum notice and none
- * of its cells (appointment plus buffer) are taken.
+ * Free start times for each date. A time is offered when it exists in UK time, fits inside the
+ * day's hours, respects the minimum notice, isn't on a blocked date, and its claim (appointment
+ * plus buffer) overlaps nothing in `busy`.
  */
-export function freeSlots(opts: { settings: ScheduleSettings; minutes: number; busy: Map<string, Set<string>>; dates: string[]; now?: Date }): DaySlots[] {
+export function freeSlots(opts: { settings: ScheduleSettings; minutes: number; busy: Busy[]; dates: string[]; now?: Date }): DaySlots[] {
   const { settings, minutes, busy, dates, now = new Date() } = opts
-  const earliest = now.getTime() + settings.minNoticeHours * 3_600_000
+  const earliest = now.getTime() + settings.minNoticeMinutes * 60_000
   const blocked = new Set(settings.blockedDates)
   return dates.map((date) => {
     if (blocked.has(date)) return { date, times: [] }
-    const taken = busy.get(date) ?? new Set<string>()
     const times = new Set<string>()
     for (const range of settings.weeklyHours[weekdayOf(date)]) {
       const end = toMinutes(range.end)
       for (let t = toMinutes(range.start); t + minutes <= end; t += settings.stepMinutes) {
         const time = toTime(t)
         if (!existsInLondon(date, time)) continue
-        if (londonToUtc(date, time).getTime() < earliest) continue
-        if (cellsFor(time, minutes, settings.bufferMinutes).some((cell) => taken.has(cell))) continue
+        const start = londonToUtc(date, time)
+        if (start.getTime() < earliest) continue
+        const claim = claimFor(start, minutes, settings.bufferMinutes)
+        if (busy.some((b) => overlaps(b, claim))) continue
         times.add(time)
       }
     }

@@ -1040,7 +1040,7 @@ var require_utils = __commonJS({
     "use strict";
     var defaults2 = require_defaults();
     var nodeUtils = require("util");
-    var { isDate: isDate2 } = require("util/types");
+    var { isDate: isDate3 } = require("util/types");
     var invalidDateDeprecationNotice = nodeUtils.deprecate(
       () => {
       },
@@ -1085,7 +1085,7 @@ var require_utils = __commonJS({
         if (ArrayBuffer.isView(val)) {
           return Buffer.from(val.buffer, val.byteOffset, val.byteLength);
         }
-        if (isDate2(val)) {
+        if (isDate3(val)) {
           if (isNaN(val.getTime())) {
             invalidDateDeprecationNotice();
           }
@@ -1204,7 +1204,7 @@ var require_utils2 = __commonJS({
     var nodeCrypto = require("crypto");
     module2.exports = {
       postgresMd5PasswordHash,
-      randomBytes: randomBytes4,
+      randomBytes: randomBytes6,
       deriveKey: deriveKey2,
       sha256: sha2562,
       hashByName,
@@ -1214,7 +1214,7 @@ var require_utils2 = __commonJS({
     var webCrypto = nodeCrypto.webcrypto || globalThis.crypto;
     var subtleCrypto = webCrypto.subtle;
     var textEncoder = new TextEncoder();
-    function randomBytes4(length) {
+    function randomBytes6(length) {
       return webCrypto.getRandomValues(Buffer.alloc(length));
     }
     async function md5(string4) {
@@ -2649,7 +2649,7 @@ var require_serializer = __commonJS({
       68
       /* code.describe */
     );
-    var describe2 = (msg) => {
+    var describe3 = (msg) => {
       return msg.name ? cstringMessage(68, `${msg.type}${msg.name || ""}`) : msg.type === "P" ? emptyDescribePortal : emptyDescribeStatement;
     };
     var close = (msg) => {
@@ -2692,7 +2692,7 @@ var require_serializer = __commonJS({
       parse: parse3,
       bind: bind2,
       execute,
-      describe: describe2,
+      describe: describe3,
       close,
       flush: () => flushBuffer,
       sync: () => syncBuffer,
@@ -5298,7 +5298,7 @@ var require_lib2 = __commonJS({
         }
       };
     };
-    var PG = function(clientConstructor2) {
+    var PG2 = function(clientConstructor2) {
       this.defaults = defaults2;
       this.Client = clientConstructor2;
       this.Query = this.Client.Query;
@@ -5322,14 +5322,14 @@ var require_lib2 = __commonJS({
     if (forceNative) {
       clientConstructor = require_native();
     }
-    module2.exports = new PG(clientConstructor);
+    module2.exports = new PG2(clientConstructor);
     Object.defineProperty(module2.exports, "native", {
       configurable: true,
       enumerable: false,
       get() {
         let native = null;
         try {
-          native = new PG(require_native());
+          native = new PG2(require_native());
         } catch (err) {
           if (err.code !== "MODULE_NOT_FOUND") {
             throw err;
@@ -9258,15 +9258,15 @@ var init_schemas = __esm({
           }
         }
         const input = payload.value;
-        const isDate2 = input instanceof Date;
-        const isValidDate = isDate2 && !Number.isNaN(input.getTime());
+        const isDate3 = input instanceof Date;
+        const isValidDate = isDate3 && !Number.isNaN(input.getTime());
         if (isValidDate)
           return payload;
         payload.issues.push({
           expected: "date",
           code: "invalid_type",
           input,
-          ...isDate2 ? { received: "Invalid Date" } : {},
+          ...isDate3 ? { received: "Invalid Date" } : {},
           inst
         });
         return payload;
@@ -34923,7 +34923,7 @@ function hasSecret(value, secrets) {
   const pending = [value];
   let values = 0;
   let characters = 0;
-  const enqueue = (entry) => {
+  const enqueue2 = (entry) => {
     pending.push(entry);
     return ++values <= MAX_SCANNED_VALUES;
   };
@@ -34951,8 +34951,8 @@ function hasSecret(value, secrets) {
         const size = Reflect.getOwnPropertyDescriptor(collection, "size")?.get?.call(current);
         if (typeof size !== "number" || values + size * 2 > MAX_SCANNED_VALUES) return true;
         Reflect.apply(collection.forEach, current, [(entry, key) => {
-          enqueue(key);
-          enqueue(entry);
+          enqueue2(key);
+          enqueue2(entry);
         }]);
       }
       if (Array.isArray(current) && values + current.length > MAX_SCANNED_VALUES) return true;
@@ -34965,7 +34965,7 @@ function hasSecret(value, secrets) {
         else if ("value" in descriptor) entry = descriptor.value;
         else if (descriptor.enumerable) return true;
         else continue;
-        if (!enqueue(entry)) return true;
+        if (!enqueue2(entry)) return true;
       }
     } catch {
       return true;
@@ -36410,11 +36410,24 @@ async function withTransaction(fn, isolation = "read committed") {
     client.release();
   }
 }
+var PG = {
+  uniqueViolation: "23505",
+  exclusionViolation: "23P01",
+  foreignKeyViolation: "23503",
+  checkViolation: "23514",
+  serializationFailure: "40001"
+};
+var pgCode = (error3) => error3 && typeof error3 === "object" && "code" in error3 ? String(error3.code) : "";
 
 // server/platform/config.ts
 function bookingEngine() {
   const value = (process.env.BOOKING_ENGINE || "legacy").trim();
   return value === "pilot" || value === "native" ? value : "legacy";
+}
+function pilotTesters() {
+  return new Set(
+    (process.env.PILOT_TESTER_EMAILS || "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean)
+  );
 }
 var databaseConfigured = () => Boolean(process.env.DATABASE_URL);
 var staffBaseUrl = () => (process.env.STAFF_AUTH_URL || process.env.SITE_URL || "https://clinicalpha.co.uk").replace(/\/+$/, "");
@@ -36518,6 +36531,7 @@ function sendError(ctx, error3) {
     return sendJson(ctx, error3.status, { error: { code: error3.code, message: error3.message, ...error3.details ? { details: error3.details } : {} }, correlationId: ctx.correlationId });
   }
   console.error("platform: unexpected error", ctx.correlationId, error3 instanceof Error ? error3.name : "unknown");
+  if (process.env.PLATFORM_DEBUG_ERRORS === "1") console.error(error3);
   return sendJson(ctx, 500, { error: { code: "internal", message: "Something went wrong. Please try again." }, correlationId: ctx.correlationId });
 }
 function text(value, field, { min = 1, max = 200 } = {}) {
@@ -38409,13 +38423,13 @@ async function verifySignature(jws, shared, key, encodeUnencodedPayload, parsedP
   typeof key == "function" && (key = await key(protectedHeader, jws), resolvedKey = true);
   const entry = jwsAlgorithm(alg2), signingInput = concat(encodedProtectedHeader !== void 0 ? encode(encodedProtectedHeader) : new Uint8Array(), encode("."), typeof signingPayload == "string" ? shared[2] ??= encodeAsciiMember(signingPayload, "payload", JWSInvalid) : signingPayload), signature = decodeBase64url(jws.signature, "signature", JWSInvalid), verificationKey = await prepareKey(entry, key, "verify"), cryptoKey = await rawKey(verificationKey, entry.subtle, "verify");
   entry.minRsaBits && checkModulusLength(entry.alg, cryptoKey);
-  let verified2 = false;
+  let verified3 = false;
   try {
-    verified2 = await crypto.subtle.verify(entry.signing, cryptoKey, signature, signingInput);
+    verified3 = await crypto.subtle.verify(entry.signing, cryptoKey, signature, signingInput);
   } catch (cause) {
     throw new JWSSignatureVerificationFailed(void 0, { cause });
   }
-  if (!verified2)
+  if (!verified3)
     throw new JWSSignatureVerificationFailed();
   const result = { payload: typeof signingPayload == "string" ? decodeBase64url(signingPayload, "payload", JWSInvalid) : signingPayload };
   return encodedProtectedHeader !== void 0 && (result.protectedHeader = protectedHeader), header !== void 0 && (result.unprotectedHeader = header), resolvedKey ? [{ ...result, key: verificationKey }, b64] : [result, b64];
@@ -38518,14 +38532,14 @@ function validateClaimsSet(protectedHeader, claimsSetBytes, options = {}) {
   }
   if (validateInput("clockTolerance option", tolerance), tolerance < 0)
     throw new TypeError("Invalid clockTolerance option input");
-  const { currentDate } = options, now2 = validateInput("currentDate option", epoch(currentDate === void 0 ? /* @__PURE__ */ new Date() : currentDate)), iat = validateNumericDate(claimsSet, "iat", maxTokenAge !== void 0), nbf = validateNumericDate(claimsSet, "nbf");
-  if (nbf !== void 0 && nbf > now2 + tolerance)
+  const { currentDate } = options, now3 = validateInput("currentDate option", epoch(currentDate === void 0 ? /* @__PURE__ */ new Date() : currentDate)), iat = validateNumericDate(claimsSet, "iat", maxTokenAge !== void 0), nbf = validateNumericDate(claimsSet, "nbf");
+  if (nbf !== void 0 && nbf > now3 + tolerance)
     throw new JWTClaimValidationFailed('"nbf" claim timestamp check failed', claimsSet, "nbf", checkFailed);
   const exp = validateNumericDate(claimsSet, "exp");
-  if (exp !== void 0 && exp <= now2 - tolerance)
+  if (exp !== void 0 && exp <= now3 - tolerance)
     throw new JWTExpired('"exp" claim timestamp check failed', claimsSet, "exp", checkFailed);
   if (maxTokenAge !== void 0) {
-    const age = now2 - iat, max = validateInput("maxTokenAge option", typeof maxTokenAge == "number" ? maxTokenAge : secs(maxTokenAge));
+    const age = now3 - iat, max = validateInput("maxTokenAge option", typeof maxTokenAge == "number" ? maxTokenAge : secs(maxTokenAge));
     if (max < 0)
       throw new TypeError("Invalid maxTokenAge option input");
     if (age - tolerance > max)
@@ -38583,11 +38597,11 @@ var JWTClaimsBuilder = class {
 
 // node_modules/jose/dist/webapi/jwt/verify.js
 async function jwtVerify(jwt, key, options) {
-  const [verified2, b64] = await verifyCompact(jwt, prepareVerify(options), key);
+  const [verified3, b64] = await verifyCompact(jwt, prepareVerify(options), key);
   if (!b64)
     throw new JWTInvalid("JWTs MUST NOT use unencoded payload");
-  const payload = validateClaimsSet(verified2.protectedHeader, verified2.payload, options);
-  return { ...verified2, payload };
+  const payload = validateClaimsSet(verified3.protectedHeader, verified3.payload, options);
+  return { ...verified3, payload };
 }
 
 // node_modules/jose/dist/webapi/jwt/decrypt.js
@@ -41148,11 +41162,11 @@ async function decodeCookieCache(ctx, value) {
   if (strategy === "jwt") {
     const cookieCacheSigner = ctx.context.sessionConfig.cookieCacheSigner;
     if (cookieCacheSigner) {
-      const verified2 = await cookieCacheSigner.verify(ctx, value);
-      if (!verified2) return null;
+      const verified3 = await cookieCacheSigner.verify(ctx, value);
+      if (!verified3) return null;
       return {
-        session: verified2.payload,
-        expiresAt: verified2.expiresAt
+        session: verified3.payload,
+        expiresAt: verified3.expiresAt
       };
     }
     const decoded = await verifyJWT(value, ctx.context.secret);
@@ -43946,8 +43960,8 @@ function createRateLimitKey(ip, path2) {
 var memory = /* @__PURE__ */ new Map();
 var MEMORY_STORE_MAX_ENTRIES = 1e5;
 function pruneMemoryStore() {
-  const now2 = Date.now();
-  for (const [key, entry] of memory) if (now2 >= entry.expiresAt) memory.delete(key);
+  const now3 = Date.now();
+  for (const [key, entry] of memory) if (now3 >= entry.expiresAt) memory.delete(key);
   if (memory.size <= MEMORY_STORE_MAX_ENTRIES) return;
   const overflow = memory.size - MEMORY_STORE_MAX_ENTRIES;
   let removed = 0;
@@ -43956,23 +43970,23 @@ function pruneMemoryStore() {
     if (++removed >= overflow) break;
   }
 }
-function decideConsume(data, rule, now2) {
+function decideConsume(data, rule, now3) {
   const windowInMs = rule.window * 1e3;
   if (!data) return {
     next: {
       key: "",
       count: 1,
-      lastRequest: now2
+      lastRequest: now3
     },
     update: false,
     allowed: true,
     retryAfter: null
   };
-  if (now2 - data.lastRequest >= windowInMs) return {
+  if (now3 - data.lastRequest >= windowInMs) return {
     next: {
       ...data,
       count: 1,
-      lastRequest: now2
+      lastRequest: now3
     },
     update: true,
     allowed: true,
@@ -43988,7 +44002,7 @@ function decideConsume(data, rule, now2) {
     next: {
       ...data,
       count: data.count + 1,
-      lastRequest: now2
+      lastRequest: now3
     },
     update: true,
     allowed: true,
@@ -44006,9 +44020,9 @@ function rateLimitResponse(retryAfter) {
   });
 }
 function getRetryAfter(lastRequest, window2) {
-  const now2 = Date.now();
+  const now3 = Date.now();
   const windowInMs = window2 * 1e3;
-  return Math.ceil((lastRequest + windowInMs - now2) / 1e3);
+  return Math.ceil((lastRequest + windowInMs - now3) / 1e3);
 }
 function createDatabaseStorageWrapper(ctx) {
   const model = "rateLimit";
@@ -44029,14 +44043,14 @@ function createDatabaseStorageWrapper(ctx) {
     if (rule.window > longestObservedWindow) longestObservedWindow = rule.window;
     const windowInMs = rule.window * 1e3;
     const data = await readRow(key);
-    const now2 = Date.now();
+    const now3 = Date.now();
     if (!data) try {
       await db.create({
         model,
         data: {
           key,
           count: 1,
-          lastRequest: now2
+          lastRequest: now3
         }
       });
       return {
@@ -44047,7 +44061,7 @@ function createDatabaseStorageWrapper(ctx) {
       if (!await readRow(key)) throw error3;
       return consume(key, rule);
     }
-    if (now2 - data.lastRequest >= windowInMs) {
+    if (now3 - data.lastRequest >= windowInMs) {
       if (await db.incrementOne({
         model,
         where: [{
@@ -44061,10 +44075,10 @@ function createDatabaseStorageWrapper(ctx) {
         increment: {},
         set: {
           count: 1,
-          lastRequest: now2
+          lastRequest: now3
         }
       })) {
-        await deleteExpiredRows(now2);
+        await deleteExpiredRows(now3);
         return {
           allowed: true,
           retryAfter: null
@@ -44072,7 +44086,7 @@ function createDatabaseStorageWrapper(ctx) {
       }
       return consume(key, rule);
     }
-    const windowStart = now2 - windowInMs;
+    const windowStart = now3 - windowInMs;
     if (await db.incrementOne({
       model,
       where: [
@@ -44092,21 +44106,21 @@ function createDatabaseStorageWrapper(ctx) {
         }
       ],
       increment: { count: 1 },
-      set: { lastRequest: now2 }
+      set: { lastRequest: now3 }
     })) return {
       allowed: true,
       retryAfter: null
     };
     const fresh = await readRow(key);
     if (!fresh) return consume(key, rule);
-    if (now2 - fresh.lastRequest >= windowInMs) return consume(key, rule);
+    if (now3 - fresh.lastRequest >= windowInMs) return consume(key, rule);
     return {
       allowed: false,
       retryAfter: getRetryAfter(fresh.lastRequest, rule.window)
     };
   };
-  const deleteExpiredRows = async (now2) => {
-    const cutoff = now2 - longestObservedWindow * 1e3;
+  const deleteExpiredRows = async (now3) => {
+    const cutoff = now3 - longestObservedWindow * 1e3;
     await ctx.runInBackgroundOrAwait(db.deleteMany({
       model,
       where: [{
@@ -44148,15 +44162,15 @@ function getRateLimitStorage(ctx, rateLimitSettings) {
     const ttlFor = (window2) => window2 ?? ctx.options.rateLimit?.window ?? 10;
     return { async consume(key, rule) {
       pruneMemoryStore();
-      const now2 = Date.now();
+      const now3 = Date.now();
       const entry = memory.get(key);
-      const decision = decideConsume(entry && now2 < entry.expiresAt ? entry.data : void 0, rule, now2);
+      const decision = decideConsume(entry && now3 < entry.expiresAt ? entry.data : void 0, rule, now3);
       if (decision.allowed) memory.set(key, {
         data: {
           ...decision.next,
           key
         },
-        expiresAt: now2 + ttlFor(rule.window) * 1e3
+        expiresAt: now3 + ttlFor(rule.window) * 1e3
       });
       return {
         allowed: decision.allowed,
@@ -44551,9 +44565,9 @@ init_error2();
 init_id();
 init_json();
 init_internal();
-function getTTLSeconds(expiresAt, now2 = Date.now()) {
+function getTTLSeconds(expiresAt, now3 = Date.now()) {
   const expiresMs = typeof expiresAt === "number" ? expiresAt : expiresAt.getTime();
-  return Math.max(Math.floor((expiresMs - now2) / 1e3), 0);
+  return Math.max(Math.floor((expiresMs - now3) / 1e3), 0);
 }
 var VERIFICATION_CLEANUP_INTERVAL_MS = 6e4;
 var createInternalAdapter = (adapter, ctx) => {
@@ -44587,14 +44601,14 @@ var createInternalAdapter = (adapter, ctx) => {
     if (!secondaryStorage) return;
     const listRaw = await secondaryStorage.get(`active-sessions-${user.id}`);
     if (!listRaw) return;
-    const now2 = Date.now();
-    const validSessions = (safeJSONParse(listRaw) || []).filter((s) => s.expiresAt > now2);
+    const now3 = Date.now();
+    const validSessions = (safeJSONParse(listRaw) || []).filter((s) => s.expiresAt > now3);
     await Promise.all(validSessions.map(async ({ token }) => {
       const cached2 = await secondaryStorage.get(token);
       if (!cached2) return;
       const parsed = safeJSONParse(cached2);
       if (!parsed) return;
-      const sessionTTL = getTTLSeconds(parsed.session.expiresAt, now2);
+      const sessionTTL = getTTLSeconds(parsed.session.expiresAt, now3);
       await secondaryStorage.set(token, JSON.stringify({
         session: parsed.session,
         user
@@ -44606,10 +44620,10 @@ var createInternalAdapter = (adapter, ctx) => {
     const activeSessions = await secondaryStorage.get(`active-sessions-${userId}`);
     return activeSessions ? safeJSONParse(activeSessions) || [] : [];
   }
-  async function setActiveSessionReferences(userId, sessionReferences, now2) {
+  async function setActiveSessionReferences(userId, sessionReferences, now3) {
     if (!secondaryStorage) return;
     const sorted = [...sessionReferences].sort((a, b) => a.expiresAt - b.expiresAt);
-    const ttl = getTTLSeconds(sorted.at(-1)?.expiresAt ?? 0, now2);
+    const ttl = getTTLSeconds(sorted.at(-1)?.expiresAt ?? 0, now3);
     if (ttl > 0) {
       await secondaryStorage.set(`active-sessions-${userId}`, JSON.stringify(sorted), ttl);
       return;
@@ -44631,8 +44645,8 @@ var createInternalAdapter = (adapter, ctx) => {
     const deletedTokens = new Set(sessionReferences.map((session) => session.token));
     for (const token of deletedTokens) await secondaryStorage.delete(token);
     const currentSessionReferences = await getActiveSessionReferences(userId);
-    const now2 = Date.now();
-    await setActiveSessionReferences(userId, currentSessionReferences.filter((session) => session.expiresAt > now2 && !deletedTokens.has(session.token)), now2);
+    const now3 = Date.now();
+    await setActiveSessionReferences(userId, currentSessionReferences.filter((session) => session.expiresAt > now3 && !deletedTokens.has(session.token)), now3);
   }
   async function queueCachedUserSessionDeletion(userId, sessionReferences) {
     if (!secondaryStorage) return;
@@ -44764,12 +44778,12 @@ var createInternalAdapter = (adapter, ctx) => {
         const currentList = await secondaryStorage.get(`active-sessions-${userId}`);
         if (!currentList) return [];
         const list = safeJSONParse(currentList) || [];
-        const now2 = Date.now();
+        const now3 = Date.now();
         const seenTokens = /* @__PURE__ */ new Set();
         const sessions = [];
         const revokedBeforeByUser = /* @__PURE__ */ new Map();
         for (const { token, expiresAt } of list) {
-          if (expiresAt <= now2 || seenTokens.has(token)) continue;
+          if (expiresAt <= now3 || seenTokens.has(token)) continue;
           seenTokens.add(token);
           const data = await secondaryStorage.get(token);
           if (!data) continue;
@@ -44876,15 +44890,15 @@ var createInternalAdapter = (adapter, ctx) => {
         if (!secondaryStorage) return sessionData;
         const currentList = await secondaryStorage.get(`active-sessions-${userId}`);
         let list = [];
-        const now2 = Date.now();
+        const now3 = Date.now();
         if (currentList) {
           list = safeJSONParse(currentList) || [];
-          list = list.filter((session) => session.expiresAt > now2 && session.token !== data.token);
+          list = list.filter((session) => session.expiresAt > now3 && session.token !== data.token);
         }
         await setActiveSessionReferences(userId, [...list, {
           token: data.token,
           expiresAt: data.expiresAt.getTime()
-        }], now2);
+        }], now3);
         const user = await (await getCurrentAdapter(adapter)).findOne({
           model: "user",
           where: [{
@@ -44892,7 +44906,7 @@ var createInternalAdapter = (adapter, ctx) => {
             value: userId
           }]
         });
-        const sessionTTL = getTTLSeconds(data.expiresAt, now2);
+        const sessionTTL = getTTLSeconds(data.expiresAt, now3);
         if (sessionTTL > 0) await secondaryStorage.set(data.token, JSON.stringify({
           session: {
             ...sessionData,
@@ -45037,9 +45051,9 @@ var createInternalAdapter = (adapter, ctx) => {
             updatedAt: new Date(data.updatedAt ?? parsedSession.session.updatedAt)
           };
           const updatedSession = parseSessionOutput(ctx.options, mergedSession);
-          const now2 = Date.now();
+          const now3 = Date.now();
           const expiresMs = new Date(updatedSession.expiresAt).getTime();
-          const sessionTTL = getTTLSeconds(expiresMs, now2);
+          const sessionTTL = getTTLSeconds(expiresMs, now3);
           if (sessionTTL > 0) {
             await secondaryStorage.set(sessionToken, JSON.stringify({
               session: updatedSession,
@@ -45047,11 +45061,11 @@ var createInternalAdapter = (adapter, ctx) => {
             }), sessionTTL);
             const listKey = `active-sessions-${updatedSession.userId}`;
             const listRaw = await secondaryStorage.get(listKey);
-            const filtered = (listRaw ? safeJSONParse(listRaw) || [] : []).filter((s) => s.token !== sessionToken && s.expiresAt > now2).concat([{
+            const filtered = (listRaw ? safeJSONParse(listRaw) || [] : []).filter((s) => s.token !== sessionToken && s.expiresAt > now3).concat([{
               token: sessionToken,
               expiresAt: expiresMs
             }]);
-            await setActiveSessionReferences(updatedSession.userId, filtered, now2);
+            await setActiveSessionReferences(updatedSession.userId, filtered, now3);
           }
           return updatedSession;
         },
@@ -45071,8 +45085,8 @@ var createInternalAdapter = (adapter, ctx) => {
           const currentList = await secondaryStorage.get(`active-sessions-${userId}`);
           if (currentList) {
             const list = safeJSONParse(currentList) || [];
-            const now2 = Date.now();
-            await setActiveSessionReferences(userId, list.filter((session2) => session2.expiresAt > now2 && session2.token !== token), now2);
+            const now3 = Date.now();
+            await setActiveSessionReferences(userId, list.filter((session2) => session2.expiresAt > now3 && session2.token !== token), now3);
           } else logger2.error("Active sessions list not found in secondary storage");
         }
         await secondaryStorage.delete(token);
@@ -45357,21 +45371,21 @@ var createInternalAdapter = (adapter, ctx) => {
       let verification = await findByIdentifier(storedIdentifier);
       if (!verification.length && storageOption && storageOption !== "plain") verification = await findByIdentifier(identifier);
       const found = verification[0] ?? null;
-      const now2 = Date.now();
+      const now3 = Date.now();
       if (options.verification?.disableCleanup) return found;
-      if (now2 >= nextVerificationCleanupAt) {
-        nextVerificationCleanupAt = now2 + VERIFICATION_CLEANUP_INTERVAL_MS;
+      if (now3 >= nextVerificationCleanupAt) {
+        nextVerificationCleanupAt = now3 + VERIFICATION_CLEANUP_INTERVAL_MS;
         await deleteManyWithHooks([{
           field: "expiresAt",
-          value: new Date(now2),
+          value: new Date(now3),
           operator: "lt"
         }], "verification", void 0);
-      } else if (found && new Date(found.expiresAt).getTime() < now2) await deleteManyWithHooks([{
+      } else if (found && new Date(found.expiresAt).getTime() < now3) await deleteManyWithHooks([{
         field: "identifier",
         value: found.identifier
       }, {
         field: "expiresAt",
-        value: new Date(now2),
+        value: new Date(now3),
         operator: "lt"
       }], "verification", void 0);
       return found;
@@ -46094,9 +46108,9 @@ var getSession = () => createAuthEndpoint("/get-session", {
         shouldExpireCookieCache = (session2.version || "1") !== expectedVersion;
       }
       if (!shouldExpireCookieCache) {
-        const now2 = Date.now();
+        const now3 = Date.now();
         const cachedSessionExpiresAt = new Date(session2.session.expiresAt).getTime();
-        shouldExpireCookieCache = sessionDataPayload.expiresAt < now2 || !Number.isFinite(cachedSessionExpiresAt) || cachedSessionExpiresAt < now2;
+        shouldExpireCookieCache = sessionDataPayload.expiresAt < now3 || !Number.isFinite(cachedSessionExpiresAt) || cachedSessionExpiresAt < now3;
       }
       if (shouldExpireCookieCache) expireCookie(ctx, ctx.context.authCookies.sessionData);
       else {
@@ -47709,10 +47723,10 @@ async function nonceMatches(claimNonce, nonce, comparison = "exact") {
 }
 async function verifyIdToken(token, config3, nonce) {
   if (![config3.audience].flat().some(Boolean)) throw new Error("ID token audience is not configured");
-  const verified2 = await jwtVerify(token, config3.jwks, getIdTokenVerifyOptions(config3));
-  if (nonce && !await nonceMatches(verified2.payload.nonce, nonce, config3.nonceComparison)) throw new Error("ID token nonce does not match");
-  if (config3.verifyClaims && !config3.verifyClaims(verified2.payload)) throw new Error("ID token claims were rejected");
-  return verified2;
+  const verified3 = await jwtVerify(token, config3.jwks, getIdTokenVerifyOptions(config3));
+  if (nonce && !await nonceMatches(verified3.payload.nonce, nonce, config3.nonceComparison)) throw new Error("ID token nonce does not match");
+  if (config3.verifyClaims && !config3.verifyClaims(verified3.payload)) throw new Error("ID token claims were rejected");
+  return verified3;
 }
 function supportsIdTokenSignIn(provider) {
   const options = provider.options ?? {};
@@ -48106,7 +48120,7 @@ async function handleOAuthUserInfo(c, opts) {
 async function dispatchVerificationEmail(c, user, callbackURL, deferUntilAfterTransaction) {
   const sendVerificationEmail2 = c.context.options.emailVerification?.sendVerificationEmail;
   if (!sendVerificationEmail2) return;
-  const send = async () => {
+  const send2 = async () => {
     try {
       const token = await createEmailVerificationToken(c.context.secret, user.email, void 0, c.context.options.emailVerification?.expiresIn, { userId: user.id });
       const url = `${c.context.baseURL}/verify-email?token=${token}&callbackURL=${encodeURIComponent(callbackURL || "/")}`;
@@ -48119,8 +48133,8 @@ async function dispatchVerificationEmail(c, user, callbackURL, deferUntilAfterTr
       c.context.logger.error("Failed to send OAuth verification email", e);
     }
   };
-  if (deferUntilAfterTransaction) await queueAfterTransactionHook(send);
-  else await send();
+  if (deferUntilAfterTransaction) await queueAfterTransactionHook(send2);
+  else await send2();
 }
 async function applyUpdateUserInfoOnLink(c, userId, userInfo) {
   if (c.context.options.account?.accountLinking?.updateUserInfoOnLink !== true) return;
@@ -53707,15 +53721,15 @@ var signUpEmail = () => createAuthEndpoint("/sign-up/email", {
     const additionalUserFields = parseUserInput(ctx.context.options, rest, "create");
     const normalizedEmail = email4.toLowerCase();
     const buildGenericDuplicateResponse = () => {
-      const now2 = /* @__PURE__ */ new Date();
+      const now3 = /* @__PURE__ */ new Date();
       const generatedId = ctx.context.generateId({ model: "user" }) || generateId();
       const coreFields = {
         name,
         email: normalizedEmail,
         emailVerified: false,
         image: image ?? null,
-        createdAt: now2,
-        updatedAt: now2
+        createdAt: now3,
+        updatedAt: now3
       };
       const customSyntheticUser = ctx.context.options.emailAndPassword?.customSyntheticUser;
       let syntheticUser;
@@ -54134,7 +54148,7 @@ function toAuthEndpoints(endpoints, ctx) {
   for (const [key, endpoint] of Object.entries(endpoints)) {
     api[key] = async (context) => {
       const operationId = getOperationId(endpoint, key);
-      const run = async () => {
+      const run2 = async () => {
         const rawContext = await ctx;
         const pendingSchemaCheck = rawContext.checkSchema?.();
         if (pendingSchemaCheck) await pendingSchemaCheck;
@@ -54146,8 +54160,8 @@ function toAuthEndpoints(endpoints, ctx) {
           asResponse: context?.asResponse ?? isRequestLike(context?.request)
         });
       };
-      if (await hasRequestState()) return run();
-      return runWithRequestState(/* @__PURE__ */ new WeakMap(), run);
+      if (await hasRequestState()) return run2();
+      return runWithRequestState(/* @__PURE__ */ new WeakMap(), run2);
     };
     api[key].path = endpoint.path;
     api[key].options = endpoint.options;
@@ -54185,7 +54199,7 @@ function checkEndpointConflicts(options, logger2) {
       }
     }
   });
-  const conflicts = [];
+  const conflicts2 = [];
   for (const [path2, entries] of endpointRegistry.entries()) if (entries.length > 1) {
     const methodMap = /* @__PURE__ */ new Map();
     let hasConflict = false;
@@ -54200,15 +54214,15 @@ function checkEndpointConflicts(options, logger2) {
       const uniquePlugins = [...new Set(entries.map((e) => e.pluginId))];
       const conflictingMethods = [];
       for (const [method, plugins] of methodMap.entries()) if (plugins.length > 1 || method === "*" && entries.length > 1 || method !== "*" && methodMap.has("*")) conflictingMethods.push(method);
-      conflicts.push({
+      conflicts2.push({
         path: path2,
         plugins: uniquePlugins,
         conflictingMethods
       });
     }
   }
-  if (conflicts.length > 0) {
-    const conflictMessages = conflicts.map((conflict) => `  - "${conflict.path}" [${conflict.conflictingMethods.join(", ")}] used by plugins: ${conflict.plugins.join(", ")}`).join("\n");
+  if (conflicts2.length > 0) {
+    const conflictMessages = conflicts2.map((conflict) => `  - "${conflict.path}" [${conflict.conflictingMethods.join(", ")}] used by plugins: ${conflict.plugins.join(", ")}`).join("\n");
     logger2.error(`Endpoint path conflicts detected! Multiple plugins are trying to use the same endpoint paths with conflicting HTTP methods:
 ${conflictMessages}
 
@@ -57245,6 +57259,15 @@ var CLINIC = {
       fallback: "Bracketed note in the privacy notice; release blocked",
       blocks: ["consultation-ads"]
     }),
+    /** Used only when native booking (BOOKING_ENGINE=native) replaces Pabau. */
+    nativeBookingRecords: missing({
+      essential: false,
+      label: "Online booking records: hosting and retention",
+      ask: "Bookings made on clinicalpha.co.uk are stored in Clinic Alpha\u2019s own database. Which provider and region host it (proposal: London), is the data processing agreement accepted, and how long are booking records kept after the appointment (and for unsuccessful or cancelled bookings)?",
+      usedIn: "Privacy notice and patient information, in native booking mode",
+      fallback: "Marked gap in preview; must be confirmed before native booking goes live",
+      blocks: ["consultation-ads"]
+    }),
     clinicalRecords: missing({
       essential: true,
       label: "Clinical records: where they are kept and for how long",
@@ -57418,6 +57441,14 @@ ${body}
     { filename: "clinic-alpha.png", content: clinic_alpha_email_default, content_id: "clinic-alpha-logo", content_type: "image/png" }
   ];
   return { subject, text: text2, html: html2, attachments };
+}
+function clinicEmail(heading, rows, note) {
+  const html2 = `<div style="font-family:Arial,sans-serif;font-size:15px;color:#192433">
+<p><b>${esc2(heading)}</b></p>
+<table cellpadding="6" style="border-collapse:collapse">${rows.map(([k, v]) => `<tr><td style="color:#4B5566">${esc2(k)}</td><td><b>${esc2(v)}</b></td></tr>`).join("")}</table>
+<p style="color:#4B5566">${esc2(note)}</p></div>`;
+  const text2 = [heading, "", ...rows.map(([k, v]) => `${k}: ${v}`), "", note].join("\n");
+  return { html: html2, text: text2 };
 }
 
 // server/platform/staff-email.ts
@@ -57866,6 +57897,1008 @@ var staffRoutes = [
   }
 ];
 
+// server/platform/clock.ts
+var frozen = null;
+var now2 = () => new Date(frozen ?? Date.now());
+
+// server/platform/rate-limit.ts
+async function rateLimit(db, scope, identity, limit, windowSeconds) {
+  const key = `${scope}:${pseudonymise(identity)}`;
+  const at = now2();
+  const row = (await db.query(
+    `insert into rate_limit_counters (key, window_start, count) values ($1, $2, 1)
+       on conflict (key) do update set
+         count = case when rate_limit_counters.window_start < $2::timestamptz - make_interval(secs => $3) then 1 else rate_limit_counters.count + 1 end,
+         window_start = case when rate_limit_counters.window_start < $2::timestamptz - make_interval(secs => $3) then $2 else rate_limit_counters.window_start end
+       returning count`,
+    [key, at, windowSeconds]
+  )).rows[0];
+  if (row.count > limit) throw new ApiError(429, "rate_limited", "Too many attempts from this connection. Please try again later or contact the clinic.");
+}
+
+// server/platform/tokens.ts
+var import_crypto14 = require("crypto");
+var hashToken = (secret) => (0, import_crypto14.createHash)("sha256").update(secret).digest("hex");
+async function issueToken(db, purpose, subjectId, expiresAt) {
+  const secret = (0, import_crypto14.randomBytes)(32).toString("base64url");
+  await db.query(`insert into access_tokens (token_hash, purpose, subject_type, subject_id, expires_at) values ($1, $2, 'appointment', $3, $4)`, [
+    hashToken(secret),
+    purpose,
+    subjectId,
+    expiresAt
+  ]);
+  return secret;
+}
+async function resolveToken(db, purpose, secret) {
+  if (typeof secret !== "string" || !/^[A-Za-z0-9_-]{40,60}$/.test(secret)) return null;
+  const row = (await db.query(
+    `update access_tokens set last_used_at = $3 where token_hash = $1 and purpose = $2 and revoked_at is null and expires_at > $3 returning subject_id`,
+    [hashToken(secret), purpose, now2()]
+  )).rows[0];
+  return row?.subject_id ?? null;
+}
+async function revokeTokens(db, subjectId) {
+  await db.query(`update access_tokens set revoked_at = $2 where subject_id = $1 and revoked_at is null`, [subjectId, now2()]);
+}
+
+// src/booking/schedule.ts
+var CLINIC_TZ = "Europe/London";
+var WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+var STEP_OPTIONS = [15, 30, 45, 60];
+var DEFAULT_SETTINGS = {
+  weeklyHours: { mon: [], tue: [], wed: [], thu: [], fri: [], sat: [], sun: [] },
+  blockedDates: [],
+  minNoticeMinutes: 24 * 60,
+  horizonDays: 42,
+  bufferMinutes: 15,
+  stepMinutes: 30
+};
+var APPOINTMENT_TYPES = {
+  new: {
+    serviceCode: "initial-consultation",
+    label: "First consultation",
+    short: "First consultation",
+    minutes: CLINIC.appointments.initial.durationMinutes.value ?? 45,
+    priceGbp: CLINIC.appointments.initial.priceGbp.value
+  },
+  "follow-up": {
+    serviceCode: "follow-up",
+    label: "Follow-up appointment",
+    short: "Follow-up",
+    minutes: CLINIC.appointments.followUp.durationMinutes.value ?? 20,
+    priceGbp: CLINIC.appointments.followUp.priceGbp.value
+  }
+};
+var DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+var TIME_RE = /^([01]\d|2[0-3]):(00|15|30|45)$/;
+var isDate2 = (value) => typeof value === "string" && DATE_RE.test(value) && !Number.isNaN(Date.parse(value + "T00:00:00Z"));
+var isQuarterTime = (value) => typeof value === "string" && (TIME_RE.test(value) || value === "24:00");
+var toMinutes = (time2) => Number(time2.slice(0, 2)) * 60 + Number(time2.slice(3, 5));
+var toTime = (minutes) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+function addDays(date4, days) {
+  const d = /* @__PURE__ */ new Date(date4 + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+function weekdayOf(date4) {
+  return WEEKDAYS[((/* @__PURE__ */ new Date(date4 + "T00:00:00Z")).getUTCDay() + 6) % 7];
+}
+var londonFormat = new Intl.DateTimeFormat("en-GB", {
+  timeZone: CLINIC_TZ,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23"
+});
+function londonParts(instant) {
+  const parts = Object.fromEntries(londonFormat.formatToParts(instant).map((p) => [p.type, p.value]));
+  return { date: `${parts.year}-${parts.month}-${parts.day}`, time: `${parts.hour}:${parts.minute}` };
+}
+var wallClockMs = (instant) => {
+  const { date: date4, time: time2 } = londonParts(new Date(instant));
+  return Date.parse(`${date4}T${time2}:00Z`);
+};
+function londonToUtc(date4, time2) {
+  const guess = Date.parse(`${date4}T${time2}:00Z`);
+  let instant = guess - (wallClockMs(guess) - guess);
+  const offset = wallClockMs(instant) - instant;
+  instant = guess - offset;
+  return new Date(instant);
+}
+var todayInLondon = (now3 = /* @__PURE__ */ new Date()) => londonParts(now3).date;
+var existsInLondon = (date4, time2) => {
+  const back = londonParts(londonToUtc(date4, time2));
+  return back.date === date4 && back.time === time2;
+};
+function utcOffsetLabel(date4, time2) {
+  const instant = londonToUtc(date4, time2).getTime();
+  const hours = Math.round((Date.parse(`${date4}T${time2}:00Z`) - instant) / 36e5);
+  return `UTC${hours >= 0 ? "+" : "\u2212"}${Math.abs(hours)}`;
+}
+function sanitizeRanges(raw) {
+  if (!Array.isArray(raw)) return [];
+  const ranges = raw.slice(0, 4).filter((r) => !!r && typeof r === "object" && isQuarterTime(r.start) && isQuarterTime(r.end)).map((r) => ({ start: r.start, end: r.end })).filter((r) => toMinutes(r.start) < toMinutes(r.end)).sort((a, b) => toMinutes(a.start) - toMinutes(b.start));
+  return ranges.filter((r, i) => i === 0 || toMinutes(r.start) >= toMinutes(ranges[i - 1].end));
+}
+var intIn = (value, min, max, fallback) => typeof value === "number" && Number.isInteger(value) && value >= min && value <= max ? value : fallback;
+function sanitizeSettings(raw) {
+  const r = raw && typeof raw === "object" ? raw : {};
+  const hours = r.weeklyHours && typeof r.weeklyHours === "object" ? r.weeklyHours : {};
+  const blocked = Array.isArray(r.blockedDates) ? r.blockedDates.filter(isDate2) : [];
+  return {
+    weeklyHours: Object.fromEntries(WEEKDAYS.map((day) => [day, sanitizeRanges(hours[day])])),
+    blockedDates: [...new Set(blocked)].sort().slice(0, 400),
+    minNoticeMinutes: intIn(r.minNoticeMinutes, 0, 20160, DEFAULT_SETTINGS.minNoticeMinutes),
+    horizonDays: intIn(r.horizonDays, 1, 120, DEFAULT_SETTINGS.horizonDays),
+    bufferMinutes: intIn(r.bufferMinutes, 0, 60, DEFAULT_SETTINGS.bufferMinutes),
+    stepMinutes: STEP_OPTIONS.includes(r.stepMinutes) ? r.stepMinutes : DEFAULT_SETTINGS.stepMinutes
+  };
+}
+var hasHours = (settings) => WEEKDAYS.some((day) => settings.weeklyHours[day].length > 0);
+function bookingWindow(settings, now3 = /* @__PURE__ */ new Date()) {
+  const today = todayInLondon(now3);
+  return Array.from({ length: settings.horizonDays }, (_, i) => addDays(today, i));
+}
+var claimFor = (start, minutes, bufferMinutes) => [start.getTime(), start.getTime() + (minutes + bufferMinutes) * 6e4];
+var overlaps = (a, b) => a[0] < b[1] && b[0] < a[1];
+function freeSlots(opts) {
+  const { settings, minutes, busy, dates, now: now3 = /* @__PURE__ */ new Date() } = opts;
+  const earliest = now3.getTime() + settings.minNoticeMinutes * 6e4;
+  const blocked = new Set(settings.blockedDates);
+  return dates.map((date4) => {
+    if (blocked.has(date4)) return { date: date4, times: [] };
+    const times = /* @__PURE__ */ new Set();
+    for (const range of settings.weeklyHours[weekdayOf(date4)]) {
+      const end = toMinutes(range.end);
+      for (let t = toMinutes(range.start); t + minutes <= end; t += settings.stepMinutes) {
+        const time2 = toTime(t);
+        if (!existsInLondon(date4, time2)) continue;
+        const start = londonToUtc(date4, time2);
+        if (start.getTime() < earliest) continue;
+        const claim2 = claimFor(start, minutes, settings.bufferMinutes);
+        if (busy.some((b) => overlaps(b, claim2))) continue;
+        times.add(time2);
+      }
+    }
+    return { date: date4, times: [...times].sort() };
+  });
+}
+var clean3 = (value, max) => typeof value === "string" ? value.replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, max) : "";
+var isEmail = (value) => value.length <= 254 && /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]{2,}$/.test(value);
+var isPhone = (value) => /^\+?[0-9 ()-]{7,20}$/.test(value);
+function validateDetails(d) {
+  const errors = {};
+  if (!d.name.trim()) errors.name = "Enter your full name.";
+  if (!d.email.trim()) errors.email = "Enter your email address.";
+  else if (!isEmail(d.email.trim())) errors.email = "Enter an email address in the format name@example.com.";
+  if (!d.phone.trim()) errors.phone = "Enter a phone number, in case we need to reach you about the appointment.";
+  else if (!isPhone(d.phone.trim())) errors.phone = "Enter a phone number using digits only, for example 07700 900123.";
+  return errors;
+}
+function sanitizeDetails(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw;
+  const details = { name: clean3(r.name, 80), email: clean3(r.email, 254).toLowerCase(), phone: clean3(r.phone, 20) };
+  return Object.keys(validateDetails(details)).length ? null : details;
+}
+var isAppointmentType = (value) => value === "new" || value === "follow-up";
+
+// server/platform/booking/engine.ts
+function assertNativeBookingAllowed(email4) {
+  const engine = bookingEngine();
+  if (engine === "native") return;
+  if (engine === "pilot" && email4 && pilotTesters().has(email4.toLowerCase())) return;
+  if (engine === "pilot" && !email4) return;
+  throw new ApiError(404, "booking_unavailable", "Online booking on this site isn\u2019t open yet.");
+}
+
+// server/platform/booking/schedule-store.ts
+async function bookableService(db, type) {
+  const row = (await db.query(
+    `select s.id as "serviceId", v.id as "serviceVersionId", s.code, s.name, v.price_pence as "pricePence",
+              v.duration_minutes as "durationMinutes", v.modalities, v.cancellation_policy_id as "cancellationPolicyId",
+              p.id as "practitionerId"
+       from services s
+       join lateral (select * from service_versions where service_id = s.id and effective_from <= now() order by version desc limit 1) v on true
+       join practitioner_services ps on ps.service_id = s.id
+       join practitioners p on p.id = ps.practitioner_id and p.active
+       where s.code = $1 and s.active and s.self_schedulable
+       order by p.created_at limit 1`,
+    [APPOINTMENT_TYPES[type].serviceCode]
+  )).rows[0];
+  return row ?? null;
+}
+async function loadSettings(db, practitionerId) {
+  const schedule = (await db.query(`select * from practitioner_schedules where practitioner_id = $1`, [practitionerId])).rows[0];
+  if (!schedule) return null;
+  if (schedule.time_zone !== "Europe/London") throw new Error("Only Europe/London schedules are supported");
+  const rules = (await db.query(`select weekday, to_char(start_local, 'HH24:MI') s, to_char(end_local, 'HH24:MI') e from availability_rules where practitioner_id = $1 order by weekday, start_local`, [practitionerId])).rows;
+  const blocked = (await db.query(`select to_char(on_date, 'YYYY-MM-DD') d from availability_exceptions where practitioner_id = $1 and on_date >= current_date - 1 order by on_date`, [practitionerId])).rows;
+  const weeklyHours = Object.fromEntries(WEEKDAYS.map((d) => [d, []]));
+  for (const r of rules) weeklyHours[WEEKDAYS[r.weekday - 1]].push({ start: r.s, end: r.e });
+  return {
+    weeklyHours,
+    blockedDates: blocked.map((b) => b.d),
+    minNoticeMinutes: schedule.min_notice_minutes,
+    horizonDays: schedule.horizon_days,
+    bufferMinutes: schedule.buffer_minutes,
+    stepMinutes: schedule.step_minutes
+  };
+}
+async function loadBusy(db, practitionerId, from, to) {
+  const rows = (await db.query(
+    `select extract(epoch from lower(during)) * 1000 as s, extract(epoch from upper(during)) * 1000 as e
+       from slot_allocations where practitioner_id = $1 and state in ('held', 'confirmed') and during && tstzrange($2, $3, '[)')`,
+    [practitionerId, from, to]
+  )).rows;
+  return rows.map((r) => [Number(r.s), Number(r.e)]);
+}
+async function availability(db, type, dates) {
+  const service = await bookableService(db, type);
+  if (!service) return { service: null, days: [] };
+  const settings = await loadSettings(db, service.practitionerId);
+  if (!settings) return { service, days: [] };
+  const at = now2();
+  const window2 = bookingWindow(settings, at);
+  const wanted = dates ? dates.filter((d) => window2.includes(d)) : window2;
+  if (!wanted.length) return { service, settings, days: [] };
+  const from = londonToUtc(wanted[0], "00:00");
+  const to = londonToUtc(addDays(wanted[wanted.length - 1], 1), "00:00");
+  const busy = await loadBusy(db, service.practitionerId, new Date(from.getTime() - 24 * 36e5), new Date(to.getTime() + 24 * 36e5));
+  return { service, settings, days: freeSlots({ settings, minutes: service.durationMinutes, busy, dates: wanted, now: at }) };
+}
+async function alternatives(db, type, date4, limit = 6) {
+  const { days } = await availability(db, type);
+  const out = [];
+  for (const day of days.filter((d) => d.date >= date4)) for (const time2 of day.times) if (out.length < limit) out.push({ date: day.date, time: time2 });
+  return out;
+}
+function assertTime(value) {
+  if (!/^([01]\d|2[0-3]):(00|15|30|45)$/.test(value)) throw new ApiError(400, "invalid_input", "Choose a time from the list.", { field: "time" });
+  return value;
+}
+
+// server/platform/booking/appointments.ts
+var import_crypto15 = require("crypto");
+
+// server/platform/booking/templates.ts
+var MODALITY = { video: "online video", telephone: "telephone", in_person: "in person" };
+var formatGbp = (pence) => pence === 0 ? "Free" : `\xA3${(pence / 100).toFixed(pence % 100 ? 2 : 0)}`;
+function formatInstant(at) {
+  const day = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Europe/London" }).format(at);
+  const time2 = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Europe/London" }).format(at);
+  const offset = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", timeZoneName: "shortOffset" }).formatToParts(at).find((p) => p.type === "timeZoneName")?.value ?? "";
+  return `${day}, ${time2} UK time (${offset === "GMT" ? "UTC+0" : offset.replace("GMT", "UTC")})`;
+}
+var describe2 = (a) => `${a.serviceName}, ${a.durationMinutes} minutes, ${MODALITY[a.modality] ?? a.modality}`;
+var firstName = (name) => name.split(" ")[0] || name;
+var verified2 = (fact) => fact.status === "verified" && typeof fact.value === "string" ? fact.value : null;
+var manageUrl = (token) => `${siteUrl()}/book/manage#t=${token}`;
+function box(a) {
+  return { kind: "box", label: "Your reference", value: a.reference, lines: [formatInstant(a.startsAt), describe2(a), `Fee: ${formatGbp(a.pricePence)}`] };
+}
+function patientBooked(a, inbox, manageToken) {
+  const response = verified2(CLINIC.booking.responseTime);
+  return brandedEmail({
+    subject: `Clinic Alpha | Appointment booked, awaiting confirmation (${a.reference})`,
+    title: "Your appointment time is reserved",
+    name: firstName(a.patientName),
+    inbox,
+    blocks: [
+      { kind: "p", text: "Your appointment is awaiting confirmation. You haven\u2019t been charged." },
+      box(a),
+      { kind: "h2", text: "What happens next?" },
+      {
+        kind: "p",
+        text: `We check the service is right for you and reply${response ? " " + response : ""} with a payment link. Your appointment is confirmed when you receive our confirmation email.`
+      },
+      ...a.policyText ? [{ kind: "p", text: "Cancelling: " + a.policyText }] : [],
+      { kind: "link", label: "View or cancel this appointment", href: manageUrl(manageToken) },
+      { kind: "p", text: "Please leave medical details out of any reply to this email." }
+    ]
+  });
+}
+function patientConfirmed(a, inbox, manageToken, note) {
+  const email4 = brandedEmail({
+    subject: `Clinic Alpha | Appointment confirmed (${a.reference})`,
+    title: "Your appointment is confirmed",
+    name: firstName(a.patientName),
+    inbox,
+    blocks: [
+      box(a),
+      ...note ? [{ kind: "h2", text: "Message from the clinic" }, { kind: "p", text: note }] : [],
+      { kind: "p", text: "A calendar file is attached so you can add the appointment to your calendar." },
+      { kind: "p", text: "Please join from somewhere private where you can talk freely." },
+      ...a.policyText ? [{ kind: "p", text: "Cancelling: " + a.policyText }] : [],
+      { kind: "link", label: "View or cancel this appointment", href: manageUrl(manageToken) }
+    ]
+  });
+  email4.attachments.push({ filename: "clinic-alpha-appointment.ics", content: Buffer.from(ics(a)).toString("base64"), content_type: "text/calendar" });
+  return email4;
+}
+function patientCancelled(a, inbox, by) {
+  return brandedEmail({
+    subject: `Clinic Alpha | Appointment cancelled (${a.reference})`,
+    title: "Your appointment has been cancelled",
+    name: firstName(a.patientName),
+    inbox,
+    blocks: [
+      { kind: "box", label: "Cancelled appointment", value: a.reference, lines: [formatInstant(a.startsAt), describe2(a)] },
+      { kind: "p", text: by === "patient" ? "You cancelled this appointment online." : "The clinic has cancelled this appointment. If you didn\u2019t expect this, reply to this email." },
+      { kind: "p", text: "If you have already paid, we\u2019ll contact you about your refund in line with our cancellation terms." },
+      { kind: "link", label: "Book another time", href: `${siteUrl()}/book${a.serviceCode === "follow-up" ? "?type=follow-up" : ""}` }
+    ]
+  });
+}
+var adminLink = (a) => `${staffBaseUrl()}/admin/appointments/${a.id}`;
+function clinicBooked(a) {
+  return {
+    subject: `New booking ${a.reference}`,
+    ...clinicEmail(
+      "A new appointment was booked online",
+      [
+        ["Reference", a.reference],
+        ["When", formatInstant(a.startsAt)],
+        ["Appointment", describe2(a)]
+      ],
+      `It\u2019s awaiting confirmation. Check suitability, send the payment link, then confirm it: ${adminLink(a)}`
+    )
+  };
+}
+function clinicCancelled(a, noticeMinutes, fullRefundUnderPolicy) {
+  const hours = Math.floor(noticeMinutes / 60);
+  return {
+    subject: `Booking ${a.reference} cancelled`,
+    ...clinicEmail(
+      "A patient cancelled their appointment online",
+      [
+        ["Reference", a.reference],
+        ["When", formatInstant(a.startsAt)],
+        ["Notice given", `${hours} hours ${noticeMinutes % 60} minutes`],
+        ["Policy outcome", fullRefundUnderPolicy ? "At least 24 hours\u2019 notice: full refund under the published terms" : "Less than 24 hours\u2019 notice: check the terms before any refund"]
+      ],
+      `The time is free again. If the patient has paid, handle the refund and record it. Details: ${adminLink(a)}`
+    )
+  };
+}
+var icsDate = (d) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+function ics(a) {
+  return [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Clinic Alpha//Booking//EN",
+    "METHOD:PUBLISH",
+    "BEGIN:VEVENT",
+    `UID:${a.id}@clinicalpha.co.uk`,
+    `DTSTAMP:${icsDate(/* @__PURE__ */ new Date())}`,
+    `DTSTART:${icsDate(a.startsAt)}`,
+    `DTEND:${icsDate(a.endsAt)}`,
+    "SUMMARY:Clinic Alpha appointment",
+    `DESCRIPTION:Reference ${a.reference}`,
+    "STATUS:CONFIRMED",
+    "END:VEVENT",
+    "END:VCALENDAR",
+    ""
+  ].join("\r\n");
+}
+
+// server/platform/booking/outbox.ts
+var MAX_ATTEMPTS2 = 6;
+var BACKOFF_SECONDS = [60, 300, 1800, 7200, 21600];
+async function enqueue(tx, m) {
+  const row = (await tx.query(
+    `insert into notification_outbox (logical_key, template, recipient_role, to_address, subject_type, subject_id, payload)
+       values ($1, $2, $3, $4, 'appointment', $5, $6) on conflict (logical_key) do nothing returning id`,
+    [m.logicalKey, m.template, m.recipientRole, m.to, m.appointmentId, JSON.stringify(m.payload ?? {})]
+  )).rows[0];
+  return row?.id ?? null;
+}
+async function appointmentView(db, id) {
+  const r = (await db.query(
+    `select a.id, a.reference, s.name as "serviceName", s.code as "serviceCode", a.starts_at as "startsAt", a.ends_at as "endsAt",
+              a.duration_minutes as "durationMinutes", a.modality, a.price_pence as "pricePence", a.status, p.full_name as "patientName",
+              pv.body as "policyText"
+       from appointments a join services s on s.id = a.service_id join patients p on p.id = a.patient_id
+       left join policy_versions pv on pv.id = a.cancellation_policy_id where a.id = $1`,
+    [id]
+  )).rows[0];
+  return r ? { ...r, startsAt: new Date(r.startsAt), endsAt: new Date(r.endsAt) } : null;
+}
+async function render(row) {
+  const db = getPool();
+  const a = await appointmentView(db, row.subject_id);
+  if (!a) return { skip: "appointment missing" };
+  const inbox = process.env.BOOKING_INBOX || "";
+  if (a.status === "cancelled" && (row.template === "patient_booked" || row.template === "patient_confirmed")) return { skip: "appointment cancelled" };
+  const manage = async () => issueToken(db, "manage_appointment", a.id, a.endsAt);
+  switch (row.template) {
+    case "patient_booked":
+      return { message: patientBooked(a, inbox, await manage()) };
+    case "patient_confirmed":
+      return { message: patientConfirmed(a, inbox, await manage(), row.payload.note || null) };
+    case "patient_cancelled":
+      return { message: patientCancelled(a, inbox, row.payload.by === "patient" ? "patient" : "clinic") };
+    case "clinic_booked":
+      return { message: clinicBooked(a) };
+    case "clinic_cancelled":
+      return { message: clinicCancelled(a, Number(row.payload.noticeMinutes ?? 0), Boolean(row.payload.fullRefundUnderPolicy)) };
+  }
+}
+async function send(row, message2) {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) return { outcome: "retry", error: "email not configured" };
+  const inbox = process.env.BOOKING_INBOX;
+  try {
+    const response = await fetch((process.env.RESEND_API_URL || "https://api.resend.com") + "/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json", "Idempotency-Key": row.id },
+      signal: AbortSignal.timeout(8e3),
+      body: JSON.stringify({
+        from: process.env.BOOKING_FROM_EMAIL || "Clinic Alpha <bookings@clinicalpha.co.uk>",
+        to: [row.to_address],
+        ...inbox ? { reply_to: inbox } : {},
+        ...message2
+      })
+    });
+    const body = await response.json().catch(() => ({}));
+    if (response.ok || response.status === 409) return { outcome: "accepted", status: response.status, providerId: body.id ?? null };
+    if (response.status === 429 || response.status >= 500) return { outcome: "retry", status: response.status, error: `provider ${response.status}` };
+    return { outcome: "failed", status: response.status, error: `provider rejected (${response.status})` };
+  } catch {
+    return { outcome: "retry", error: "network or timeout" };
+  }
+}
+async function dispatch(opts = {}) {
+  const db = getPool();
+  const at = now2();
+  const claimed = (await db.query(
+    `with due as (
+         select id from notification_outbox
+         where ((status = 'queued' and next_attempt_at <= $1) or (status = 'sending' and lease_until < $1))
+           and ($2::uuid[] is null or id = any($2))
+         order by next_attempt_at limit $3 for update skip locked)
+       update notification_outbox o set status = 'sending', lease_until = $1::timestamptz + interval '2 minutes', attempts = o.attempts + 1, updated_at = $1
+       from due where o.id = due.id
+       returning o.id, o.template, o.to_address, o.subject_id, o.payload, o.attempts`,
+    [at, opts.ids ?? null, opts.limit ?? 20]
+  )).rows;
+  const counts = { accepted: 0, retry: 0, failed: 0, cancelled: 0 };
+  for (const row of claimed) {
+    let result;
+    try {
+      const rendered = await render(row);
+      result = "skip" in rendered && rendered.skip ? { outcome: "cancelled", error: rendered.skip } : await send(row, rendered.message);
+    } catch {
+      result = { outcome: "retry", error: "render failed" };
+    }
+    if (result.outcome === "retry" && row.attempts >= MAX_ATTEMPTS2) result = { ...result, outcome: "failed" };
+    counts[result.outcome]++;
+    const status = { accepted: "accepted", retry: "queued", failed: "failed", cancelled: "cancelled" }[result.outcome];
+    const delay = BACKOFF_SECONDS[Math.min(row.attempts - 1, BACKOFF_SECONDS.length - 1)];
+    await db.query(
+      `update notification_outbox set status = $2, provider_message_id = coalesce($3, provider_message_id), last_error = $4,
+         lease_until = null, next_attempt_at = case when $2 = 'queued' then $5::timestamptz + make_interval(secs => $6) else next_attempt_at end, updated_at = $5
+       where id = $1`,
+      [row.id, status, result.providerId ?? null, result.error ?? null, now2(), delay]
+    );
+    await db.query(`insert into delivery_attempts (outbox_id, outcome, http_status, error) values ($1, $2, $3, $4)`, [row.id, result.outcome, result.status ?? null, result.error ?? null]);
+    if (result.outcome === "failed") await audit(db, { actorType: "system", action: "message.failed", subjectType: "notification", subjectId: row.id, outcome: "failure", reason: result.error });
+  }
+  return counts;
+}
+
+// server/platform/booking/appointments.ts
+var TRANSITIONS = {
+  awaiting_confirmation: ["confirmed", "cancelled"],
+  confirmed: ["completed", "no_show", "cancelled"],
+  completed: [],
+  cancelled: [],
+  no_show: []
+};
+function assertTransition(from, to) {
+  if (!TRANSITIONS[from]?.includes(to)) throw new ApiError(409, "invalid_transition", `An appointment that is ${from.replace("_", " ")} can\u2019t become ${to.replace("_", " ")}.`);
+}
+var FULL_REFUND_NOTICE_MINUTES = 24 * 60;
+var REF_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+var newReference = () => "CA-" + [...(0, import_crypto15.randomBytes)(6)].map((b) => REF_ALPHABET[b % REF_ALPHABET.length]).join("");
+var payloadHash = (i) => (0, import_crypto15.createHash)("sha256").update(JSON.stringify([i.type, i.date, i.time, i.details.name, i.details.email, i.details.phone, i.preferredContact])).digest("hex");
+async function publicView(db, id) {
+  const a = await appointmentView(db, id);
+  if (!a) return null;
+  const noticeMs = a.startsAt.getTime() - now2().getTime();
+  const notice = Math.floor(noticeMs / 6e4);
+  return {
+    reference: a.reference,
+    service: a.serviceName,
+    serviceCode: a.serviceCode,
+    startsAt: a.startsAt.toISOString(),
+    durationMinutes: a.durationMinutes,
+    modality: a.modality,
+    pricePence: a.pricePence,
+    status: a.status,
+    policyText: a.policyText,
+    cancellation: {
+      allowed: (a.status === "awaiting_confirmation" || a.status === "confirmed") && notice > 0,
+      noticeMinutes: Math.max(0, notice),
+      fullRefundUnderPolicy: noticeMs >= FULL_REFUND_NOTICE_MINUTES * 6e4
+    }
+  };
+}
+async function findByKey(db, key) {
+  return (await db.query(`select id, payload_hash from appointments where idempotency_key = $1`, [key])).rows[0];
+}
+async function duplicateResult(input, existing) {
+  if (existing.payload_hash !== payloadHash(input)) throw new ApiError(409, "idempotency_conflict", "This booking was already sent with different details. Please start again.");
+  return { duplicate: true, appointment: await publicView(getPool(), existing.id) };
+}
+async function slotGone(type, date4) {
+  throw new ApiError(409, "slot_unavailable", "Sorry, that time has just been taken. Please choose another.", { alternatives: await alternatives(getPool(), type, date4) });
+}
+async function bookOnline(input, ip) {
+  const db = getPool();
+  const existing = await findByKey(db, input.idempotencyKey);
+  if (existing) return duplicateResult(input, existing);
+  if (!isDate2(input.date)) throw new ApiError(400, "invalid_input", "Choose a date from the calendar.", { field: "date" });
+  const offer = await availability(db, input.type, [input.date]);
+  if (!offer.service) throw new ApiError(404, "booking_unavailable", "Online booking for this appointment isn\u2019t available.");
+  if (!offer.days[0]?.times.includes(input.time)) await slotGone(input.type, input.date);
+  const service = offer.service;
+  const settings = offer.settings;
+  const startsAt = londonToUtc(input.date, input.time);
+  const endsAt = new Date(startsAt.getTime() + service.durationMinutes * 6e4);
+  const claimEnd = new Date(endsAt.getTime() + settings.bufferMinutes * 6e4);
+  let ids;
+  try {
+    ids = await withTransaction(async (tx) => {
+      const patient = (await tx.query(`insert into patients (full_name, preferred_contact) values ($1, $2) returning id`, [input.details.name, input.preferredContact])).rows[0].id;
+      const email4 = (await tx.query(`insert into patient_contacts (patient_id, kind, value) values ($1, 'email', $2) returning id`, [patient, input.details.email])).rows[0].id;
+      const phone = (await tx.query(`insert into patient_contacts (patient_id, kind, value) values ($1, 'phone', $2) returning id`, [patient, input.details.phone])).rows[0].id;
+      const allocation = (await tx.query(`insert into slot_allocations (practitioner_id, during, kind, state) values ($1, tstzrange($2, $3, '[)'), 'appointment', 'confirmed') returning id`, [
+        service.practitionerId,
+        startsAt,
+        claimEnd
+      ])).rows[0].id;
+      let appointmentId = null;
+      for (let attempt = 0; attempt < 5 && !appointmentId; attempt++) {
+        await tx.query("savepoint ref");
+        try {
+          appointmentId = (await tx.query(
+            `insert into appointments (reference, idempotency_key, payload_hash, source, patient_id, email_contact_id, phone_contact_id, practitioner_id,
+                 service_id, service_version_id, price_pence, duration_minutes, modality, cancellation_policy_id, time_zone, starts_at, ends_at, allocation_id)
+               values ($1, $2, $3, 'web', $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, 'Europe/London', $14, $15, $16) returning id`,
+            [newReference(), input.idempotencyKey, payloadHash(input), patient, email4, phone, service.practitionerId, service.serviceId, service.serviceVersionId, service.pricePence, service.durationMinutes, service.modalities[0], service.cancellationPolicyId, startsAt, endsAt, allocation]
+          )).rows[0].id;
+          await tx.query("release savepoint ref");
+        } catch (error3) {
+          if (pgCode(error3) === PG.uniqueViolation && /reference/.test(String(error3.constraint))) await tx.query("rollback to savepoint ref");
+          else throw error3;
+        }
+      }
+      if (!appointmentId) throw new Error("could not allocate a reference");
+      await tx.query(`insert into appointment_events (appointment_id, actor_type, event, to_status, detail) values ($1, 'patient', 'appointment.booked', 'awaiting_confirmation', $2)`, [appointmentId, JSON.stringify({ source: "web" })]);
+      await audit(tx, { actorType: "patient", action: "appointment.booked", subjectType: "appointment", subjectId: appointmentId, outcome: "success", ip });
+      const outbox = [
+        await enqueue(tx, { logicalKey: `appointment:${appointmentId}:v1:booked:clinic`, template: "clinic_booked", recipientRole: "clinic", to: process.env.BOOKING_INBOX, appointmentId }),
+        await enqueue(tx, { logicalKey: `appointment:${appointmentId}:v1:booked:patient`, template: "patient_booked", recipientRole: "patient", to: input.details.email, appointmentId })
+      ].filter(Boolean);
+      return { appointmentId, outbox };
+    });
+  } catch (error3) {
+    const code = pgCode(error3);
+    if (code === PG.exclusionViolation || code === PG.uniqueViolation) {
+      const again = await findByKey(db, input.idempotencyKey);
+      if (again) return duplicateResult(input, again);
+      if (code === PG.exclusionViolation) await slotGone(input.type, input.date);
+    }
+    throw error3;
+  }
+  await dispatch({ ids: ids.outbox }).catch(() => void 0);
+  return { duplicate: false, appointment: await publicView(db, ids.appointmentId) };
+}
+async function lockAppointment(tx, id, version3) {
+  const row = (await tx.query(`select id, status, version, allocation_id, starts_at, (select value from patient_contacts where id = email_contact_id) as email from appointments where id = $1 for update`, [id])).rows[0];
+  if (!row) throw new ApiError(404, "not_found", "Appointment not found.");
+  if (version3 !== void 0 && row.version !== version3) throw new ApiError(409, "changed", "Someone else has just changed this appointment. Reload to see the latest.");
+  return row;
+}
+async function setStatus(tx, a, to, actor, extra = {}) {
+  assertTransition(a.status, to);
+  await tx.query(
+    `update appointments set status = $2, version = version + 1, updated_at = $3,
+       confirmed_at = case when $2 = 'confirmed' then $3 else confirmed_at end,
+       cancelled_at = case when $2 = 'cancelled' then $3 else cancelled_at end
+     where id = $1`,
+    [a.id, to, now2()]
+  );
+  await tx.query(`insert into appointment_events (appointment_id, actor_type, actor_id, event, from_status, to_status, detail) values ($1, $2, $3, $4, $5, $6, $7)`, [
+    a.id,
+    actor.type,
+    actor.id ?? null,
+    `appointment.${to}`,
+    a.status,
+    to,
+    JSON.stringify(extra)
+  ]);
+  await audit(tx, { actorType: actor.type, actorId: actor.id ?? null, action: `appointment.${to}`, subjectType: "appointment", subjectId: a.id, outcome: "success", reason: typeof extra.reason === "string" ? extra.reason : void 0 });
+  return a.version + 1;
+}
+async function cancelAppointment(id, by, version3) {
+  const result = await withTransaction(async (tx) => {
+    const a = await lockAppointment(tx, id, version3);
+    const at = now2();
+    if (by.type === "patient" && new Date(a.starts_at) <= at) throw new ApiError(409, "too_late", "This appointment has already started or passed. Please contact the clinic.");
+    const noticeMs = new Date(a.starts_at).getTime() - at.getTime();
+    const noticeMinutes = Math.floor(noticeMs / 6e4);
+    const fullRefundUnderPolicy = noticeMs >= FULL_REFUND_NOTICE_MINUTES * 6e4;
+    const v = await setStatus(
+      tx,
+      a,
+      "cancelled",
+      by.type === "staff" ? { type: "staff", id: by.id } : { type: "patient" },
+      { noticeMinutes, fullRefundUnderPolicy, ...by.type === "staff" ? { reason: by.reason } : {} }
+    );
+    await tx.query(`update appointments set cancelled_by = $2, cancel_reason = $3 where id = $1`, [a.id, by.type === "staff" ? "clinic" : "patient", by.type === "staff" ? by.reason : null]);
+    await tx.query(`update slot_allocations set state = 'released', released_at = $2 where id = $1`, [a.allocation_id, at]);
+    await revokeTokens(tx, a.id);
+    const outbox = [];
+    if (by.type === "patient" || by.notify)
+      outbox.push(await enqueue(tx, { logicalKey: `appointment:${a.id}:v${v}:cancelled:patient`, template: "patient_cancelled", recipientRole: "patient", to: a.email, appointmentId: a.id, payload: { by: by.type === "patient" ? "patient" : "clinic" } }));
+    if (by.type === "patient")
+      outbox.push(await enqueue(tx, { logicalKey: `appointment:${a.id}:v${v}:cancelled:clinic`, template: "clinic_cancelled", recipientRole: "clinic", to: process.env.BOOKING_INBOX, appointmentId: a.id, payload: { noticeMinutes, fullRefundUnderPolicy } }));
+    return { outbox: outbox.filter(Boolean), noticeMinutes, fullRefundUnderPolicy };
+  });
+  await dispatch({ ids: result.outbox }).catch(() => void 0);
+  return result;
+}
+async function confirmAppointment(id, staffId, version3, note) {
+  const outbox = await withTransaction(async (tx) => {
+    const a = await lockAppointment(tx, id, version3);
+    const v = await setStatus(tx, a, "confirmed", { type: "staff", id: staffId }, { withNote: Boolean(note) });
+    return [await enqueue(tx, { logicalKey: `appointment:${a.id}:v${v}:confirmed:patient`, template: "patient_confirmed", recipientRole: "patient", to: a.email, appointmentId: a.id, payload: { note } })].filter(Boolean);
+  });
+  await dispatch({ ids: outbox }).catch(() => void 0);
+}
+async function recordOutcome(id, staffId, version3, outcome) {
+  await withTransaction(async (tx) => {
+    const a = await lockAppointment(tx, id, version3);
+    if (new Date(a.starts_at) > now2()) throw new ApiError(409, "not_started", "You can record this once the appointment time has started.");
+    await setStatus(tx, a, outcome, { type: "staff", id: staffId });
+  });
+}
+
+// server/platform/routes/booking.ts
+var bookingRoutes = [
+  {
+    method: "GET",
+    path: /^availability$/,
+    async handler(ctx) {
+      assertNativeBookingAllowed();
+      const type = ctx.query.type ?? "new";
+      if (!isAppointmentType(type)) throw new ApiError(400, "invalid_input", "Unknown appointment type.");
+      const { service, settings, days } = await availability(getPool(), type);
+      if (!service || !settings || !hasHours(settings)) return { configured: false, days: [] };
+      return {
+        configured: true,
+        timeZone: "Europe/London",
+        service: { name: service.name, pricePence: service.pricePence, price: formatGbp(service.pricePence), durationMinutes: service.durationMinutes, modalities: service.modalities },
+        days: days.map((d) => ({ date: d.date, times: d.times.map((t) => ({ time: t, offset: utcOffsetLabel(d.date, t) })) }))
+      };
+    }
+  },
+  {
+    method: "POST",
+    path: /^appointments$/,
+    async handler(ctx) {
+      const body = await ctx.body();
+      if (typeof body.website === "string" && body.website.trim()) return { ok: true };
+      const raw = { name: String(body.name ?? ""), email: String(body.email ?? ""), phone: String(body.phone ?? "") };
+      const details = sanitizeDetails(raw);
+      if (!details) throw new ApiError(400, "invalid_input", "Please check your details.", { fields: validateDetails(raw) });
+      assertNativeBookingAllowed(details.email);
+      const { idempotencyKey, type, date: date4, time: time2, preferredContact } = body;
+      if (typeof idempotencyKey !== "string" || !/^[a-zA-Z0-9-]{8,64}$/.test(idempotencyKey)) throw new ApiError(400, "invalid_input", "Please reload the page and try again.");
+      if (!isAppointmentType(type)) throw new ApiError(400, "invalid_input", "Choose an appointment type.", { field: "type" });
+      if (typeof date4 !== "string") throw new ApiError(400, "invalid_input", "Choose a date.", { field: "date" });
+      await rateLimit(getPool(), "book:ip", ctx.ip, 5, 3600);
+      await rateLimit(getPool(), "book:email", details.email, 3, 86400);
+      const result = await bookOnline(
+        { idempotencyKey, type, date: date4, time: assertTime(String(time2 ?? "")), details, preferredContact: preferredContact === "phone" ? "phone" : preferredContact === "email" ? "email" : null },
+        ctx.ip
+      );
+      return { ok: true, duplicate: result.duplicate, appointment: result.appointment };
+    }
+  },
+  {
+    method: "POST",
+    path: /^appointments\/manage$/,
+    async handler(ctx) {
+      await rateLimit(getPool(), "manage:ip", ctx.ip, 30, 3600);
+      const id = await resolveToken(getPool(), "manage_appointment", (await ctx.body()).token);
+      if (!id) throw new ApiError(404, "link_invalid", "This link has expired or is no longer valid.");
+      return { appointment: await publicView(getPool(), id) };
+    }
+  },
+  {
+    method: "POST",
+    path: /^appointments\/manage\/cancel$/,
+    async handler(ctx) {
+      await rateLimit(getPool(), "manage:ip", ctx.ip, 30, 3600);
+      const body = await ctx.body();
+      if (body.confirm !== true) throw new ApiError(400, "confirm_required", "Confirm that you want to cancel.");
+      const id = await resolveToken(getPool(), "manage_appointment", body.token);
+      if (!id) throw new ApiError(404, "link_invalid", "This link has expired or is no longer valid.");
+      const result = await cancelAppointment(id, { type: "patient" });
+      return { ok: true, fullRefundUnderPolicy: result.fullRefundUnderPolicy, appointment: await publicView(getPool(), id) };
+    }
+  }
+];
+
+// server/platform/routes/staff-booking.ts
+var UUID = "([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})";
+var versionOf = (body) => {
+  if (!Number.isInteger(body.version)) throw new ApiError(400, "invalid_input", "Reload the page and try again.");
+  return body.version;
+};
+async function activePractitioner() {
+  return (await getPool().query(`select id, display_name as "displayName", professional_body as "professionalBody", registration_number as "registrationNumber" from practitioners where active order by created_at limit 1`)).rows[0] ?? null;
+}
+async function conflicts(practitionerId) {
+  const settings = await loadSettings(getPool(), practitionerId);
+  if (!settings) return [];
+  const rows = (await getPool().query(
+    `select id, reference, to_char(starts_at at time zone 'Europe/London', 'YYYY-MM-DD') d, to_char(starts_at at time zone 'Europe/London', 'HH24:MI') t, duration_minutes m
+       from appointments where practitioner_id = $1 and status in ('awaiting_confirmation', 'confirmed') and starts_at > $2 order by starts_at`,
+    [practitionerId, now2()]
+  )).rows;
+  return rows.filter((r) => {
+    if (settings.blockedDates.includes(r.d)) return true;
+    const start = toMinutes(r.t);
+    return !settings.weeklyHours[weekdayOf(r.d)].some((h) => start >= toMinutes(h.start) && start + r.m <= toMinutes(h.end));
+  }).map((r) => ({ id: r.id, reference: r.reference, date: r.d, time: r.t }));
+}
+var staffBookingRoutes = [
+  {
+    method: "GET",
+    path: /^staff\/overview$/,
+    async handler(ctx) {
+      const staff = await requireStaff(ctx);
+      const today = todayInLondon(now2());
+      const from = londonToUtc(today, "00:00");
+      const to = londonToUtc(addDays(today, 1), "00:00");
+      const counts = (await getPool().query(
+        `select
+             (select count(*)::int from appointments where status = 'awaiting_confirmation') as "awaitingConfirmation",
+             (select count(*)::int from appointments where status in ('awaiting_confirmation', 'confirmed') and starts_at >= $1 and starts_at < $2) as "today",
+             (select count(*)::int from notification_outbox where status = 'failed') as "failedMessages"`,
+        [from, to]
+      )).rows[0];
+      return { ...counts, canSeeAppointments: staff.capabilities.has("appointments.read"), practitionerConfigured: Boolean(await activePractitioner()) };
+    }
+  },
+  {
+    method: "GET",
+    path: /^staff\/appointments$/,
+    async handler(ctx) {
+      const staff = await requireStaff(ctx, "appointments.read");
+      const from = isDate2(ctx.query.from) ? ctx.query.from : addDays(todayInLondon(now2()), -1);
+      const to = isDate2(ctx.query.to) ? ctx.query.to : addDays(from, 60);
+      const status = /^[a-z_]{3,30}$/.test(ctx.query.status ?? "") ? ctx.query.status : null;
+      const rows = (await getPool().query(
+        `select a.id, a.reference, a.starts_at as "startsAt", a.ends_at as "endsAt", a.status, a.version, a.source, s.name as service,
+                  a.modality, a.price_pence as "pricePence", p.full_name as "patientName"
+           from appointments a join services s on s.id = a.service_id join patients p on p.id = a.patient_id
+           where a.starts_at >= $1 and a.starts_at < $2 and ($3::text is null or a.status = $3)
+           order by a.starts_at limit 500`,
+        [londonToUtc(from, "00:00"), londonToUtc(addDays(to, 1), "00:00"), status]
+      )).rows;
+      if (!staff.capabilities.has("patients.read")) rows.forEach((r) => delete r.patientName);
+      return { from, to, appointments: rows };
+    }
+  },
+  {
+    method: "GET",
+    path: new RegExp(`^staff/appointments/${UUID}$`),
+    async handler(ctx, [id]) {
+      const staff = await requireStaff(ctx, "appointments.read");
+      const db = getPool();
+      const a = (await db.query(
+        `select a.id, a.reference, a.starts_at as "startsAt", a.ends_at as "endsAt", a.status, a.version, a.source, a.modality,
+                  a.price_pence as "pricePence", a.duration_minutes as "durationMinutes", a.created_at as "createdAt", a.cancel_reason as "cancelReason",
+                  a.cancelled_by as "cancelledBy", s.name as service, pr.display_name as practitioner, pv.body as "policyText", pv.version as "policyVersion",
+                  p.full_name as "patientName", p.preferred_contact as "preferredContact",
+                  (select value from patient_contacts where id = a.email_contact_id) as email,
+                  (select value from patient_contacts where id = a.phone_contact_id) as phone
+           from appointments a join services s on s.id = a.service_id join patients p on p.id = a.patient_id
+           join practitioners pr on pr.id = a.practitioner_id left join policy_versions pv on pv.id = a.cancellation_policy_id
+           where a.id = $1`,
+        [id]
+      )).rows[0];
+      if (!a) throw new ApiError(404, "not_found", "Appointment not found.");
+      if (!staff.capabilities.has("patients.read")) {
+        delete a.patientName;
+        delete a.email;
+        delete a.phone;
+      }
+      const events = (await db.query(
+        `select e.id, e.occurred_at as "occurredAt", e.actor_type as "actorType", u.name as "actorName", e.event, e.from_status as "fromStatus", e.to_status as "toStatus", e.detail
+           from appointment_events e left join staff_users u on u.id = e.actor_id where e.appointment_id = $1 order by e.id`,
+        [id]
+      )).rows;
+      const messages = (await db.query(
+        `select id, template, recipient_role as "recipientRole", status, attempts, last_error as "lastError", updated_at as "updatedAt"
+           from notification_outbox where subject_type = 'appointment' and subject_id = $1 order by created_at`,
+        [id]
+      )).rows;
+      await audit(db, { actorType: "staff", actorId: staff.id, action: "appointment.viewed", subjectType: "appointment", subjectId: id, outcome: "success", correlationId: ctx.correlationId });
+      return { appointment: a, events, messages };
+    }
+  },
+  {
+    method: "POST",
+    path: new RegExp(`^staff/appointments/${UUID}/confirm$`),
+    async handler(ctx, [id]) {
+      const staff = await requireStaff(ctx, "appointments.manage");
+      const body = await ctx.body();
+      const note = typeof body.note === "string" && body.note.trim() ? text(body.note, "the message", { max: 1e3 }) : null;
+      await confirmAppointment(id, staff.id, versionOf(body), note);
+      return { ok: true };
+    }
+  },
+  {
+    method: "POST",
+    path: new RegExp(`^staff/appointments/${UUID}/cancel$`),
+    async handler(ctx, [id]) {
+      const staff = await requireStaff(ctx, "appointments.manage");
+      const body = await ctx.body();
+      const reason = text(body.reason, "the reason", { min: 3, max: 300 });
+      const result = await cancelAppointment(id, { type: "staff", id: staff.id, reason, notify: body.notify !== false }, versionOf(body));
+      return { ok: true, ...result, outbox: void 0 };
+    }
+  },
+  {
+    method: "POST",
+    path: new RegExp(`^staff/appointments/${UUID}/outcome$`),
+    async handler(ctx, [id]) {
+      const staff = await requireStaff(ctx, "appointments.manage");
+      const body = await ctx.body();
+      if (body.outcome !== "completed" && body.outcome !== "no_show") throw new ApiError(400, "invalid_input", "Choose attended or did not attend.");
+      await recordOutcome(id, staff.id, versionOf(body), body.outcome);
+      return { ok: true };
+    }
+  },
+  {
+    method: "GET",
+    path: /^staff\/availability$/,
+    async handler(ctx) {
+      await requireStaff(ctx, "availability.manage");
+      const practitioner = await activePractitioner();
+      if (!practitioner) return { practitioner: null };
+      const settings = await loadSettings(getPool(), practitioner.id);
+      const daysOff = (await getPool().query(`select id, to_char(on_date, 'YYYY-MM-DD') as date, label from availability_exceptions where practitioner_id = $1 and on_date >= current_date order by on_date`, [practitioner.id])).rows;
+      return { practitioner, settings, daysOff, conflicts: await conflicts(practitioner.id) };
+    }
+  },
+  {
+    method: "POST",
+    path: /^staff\/availability$/,
+    async handler(ctx) {
+      const staff = await requireStaff(ctx, "availability.manage");
+      const practitioner = await activePractitioner();
+      if (!practitioner) throw new ApiError(409, "no_practitioner", "Add the practitioner first.");
+      const body = await ctx.body();
+      const settings = sanitizeSettings(body);
+      const sent = body.weeklyHours ?? {};
+      for (const day of WEEKDAYS) if (settings.weeklyHours[day].some((r) => r.end === "24:00")) throw new ApiError(400, "invalid_input", "The latest end time is 23:45.", { field: day });
+      for (const day of WEEKDAYS) if ((Array.isArray(sent[day]) ? sent[day].length : 0) !== settings.weeklyHours[day].length) throw new ApiError(400, "invalid_input", `Check the hours for ${day}: times must be on the quarter hour, end after they start and not overlap.`, { field: day });
+      await withTransaction(async (tx) => {
+        await tx.query(
+          `insert into practitioner_schedules (practitioner_id, min_notice_minutes, horizon_days, buffer_minutes, step_minutes, updated_by, updated_at)
+           values ($1, $2, $3, $4, $5, $6, $7)
+           on conflict (practitioner_id) do update set min_notice_minutes = $2, horizon_days = $3, buffer_minutes = $4, step_minutes = $5, updated_by = $6, updated_at = $7`,
+          [practitioner.id, settings.minNoticeMinutes, settings.horizonDays, settings.bufferMinutes, settings.stepMinutes, staff.id, now2()]
+        );
+        await tx.query(`delete from availability_rules where practitioner_id = $1`, [practitioner.id]);
+        for (const [i, day] of WEEKDAYS.entries())
+          for (const r of settings.weeklyHours[day])
+            await tx.query(`insert into availability_rules (practitioner_id, weekday, start_local, end_local) values ($1, $2, $3, $4)`, [practitioner.id, i + 1, r.start, r.end]);
+        await audit(tx, { actorType: "staff", actorId: staff.id, action: "availability.updated", subjectType: "practitioner", subjectId: practitioner.id, outcome: "success", correlationId: ctx.correlationId });
+      });
+      return { ok: true, conflicts: await conflicts(practitioner.id) };
+    }
+  },
+  {
+    method: "POST",
+    path: /^staff\/availability\/days-off$/,
+    async handler(ctx) {
+      const staff = await requireStaff(ctx, "availability.manage");
+      const practitioner = await activePractitioner();
+      if (!practitioner) throw new ApiError(409, "no_practitioner", "Add the practitioner first.");
+      const body = await ctx.body();
+      if (!isDate2(body.date) || body.date < todayInLondon(now2())) throw new ApiError(400, "invalid_input", "Choose today or a future date.", { field: "date" });
+      const label = typeof body.label === "string" && body.label.trim() ? text(body.label, "the label", { max: 80 }) : null;
+      await withTransaction(async (tx) => {
+        await tx.query(`insert into availability_exceptions (practitioner_id, on_date, label, created_by) values ($1, $2, $3, $4) on conflict (practitioner_id, on_date) do update set label = excluded.label`, [practitioner.id, body.date, label, staff.id]);
+        await audit(tx, { actorType: "staff", actorId: staff.id, action: "availability.day_off_added", subjectType: "practitioner", subjectId: practitioner.id, outcome: "success", metadata: { date: body.date } });
+      });
+      return { ok: true, conflicts: await conflicts(practitioner.id) };
+    }
+  },
+  {
+    method: "POST",
+    path: new RegExp(`^staff/availability/days-off/${UUID}/delete$`),
+    async handler(ctx, [id]) {
+      const staff = await requireStaff(ctx, "availability.manage");
+      await withTransaction(async (tx) => {
+        const row = (await tx.query(`delete from availability_exceptions where id = $1 returning practitioner_id, to_char(on_date, 'YYYY-MM-DD') d`, [id])).rows[0];
+        if (!row) throw new ApiError(404, "not_found", "Day off not found.");
+        await audit(tx, { actorType: "staff", actorId: staff.id, action: "availability.day_off_removed", subjectType: "practitioner", subjectId: row.practitioner_id, outcome: "success", metadata: { date: row.d } });
+      });
+      return { ok: true };
+    }
+  },
+  {
+    method: "POST",
+    path: /^staff\/practitioners$/,
+    async handler(ctx) {
+      const staff = await requireStaff(ctx, "settings.manage");
+      const body = await ctx.body();
+      const displayName = text(body.displayName, "the name", { max: 120 });
+      const professionalBody = typeof body.professionalBody === "string" && body.professionalBody.trim() ? text(body.professionalBody, "the professional body", { max: 60 }) : null;
+      const registrationNumber = typeof body.registrationNumber === "string" && body.registrationNumber.trim() ? text(body.registrationNumber, "the registration number", { max: 40 }) : null;
+      const id = await withTransaction(async (tx) => {
+        await tx.query("lock table practitioners in exclusive mode");
+        if ((await tx.query(`select 1 from practitioners where active`)).rowCount) throw new ApiError(409, "exists", "A practitioner is already set up. More than one isn\u2019t supported yet.");
+        const pid = (await tx.query(`insert into practitioners (display_name, professional_body, registration_number) values ($1, $2, $3) returning id`, [displayName, professionalBody, registrationNumber])).rows[0].id;
+        await tx.query(`insert into practitioner_services (practitioner_id, service_id) select $1, id from services where active`, [pid]);
+        await tx.query(`insert into practitioner_schedules (practitioner_id, updated_by) values ($1, $2)`, [pid, staff.id]);
+        await audit(tx, { actorType: "staff", actorId: staff.id, action: "practitioner.created", subjectType: "practitioner", subjectId: pid, outcome: "success" });
+        return pid;
+      });
+      return { id };
+    }
+  },
+  {
+    method: "POST",
+    path: new RegExp(`^staff/messages/${UUID}/retry$`),
+    async handler(ctx, [id]) {
+      const staff = await requireStaff(ctx, "communications.manage");
+      const row = (await getPool().query(`update notification_outbox set status = 'queued', attempts = 0, next_attempt_at = $2, updated_at = $2 where id = $1 and status = 'failed' returning id`, [id, now2()])).rows[0];
+      if (!row) throw new ApiError(409, "not_failed", "Only failed messages can be retried.");
+      await audit(getPool(), { actorType: "staff", actorId: staff.id, action: "message.retried", subjectType: "notification", subjectId: id, outcome: "success" });
+      const counts = await dispatch({ ids: [id] });
+      return { ok: true, sent: counts.accepted === 1 };
+    }
+  }
+];
+
+// server/platform/routes/jobs.ts
+var import_crypto16 = require("crypto");
+function authorised(ctx) {
+  const secret = process.env.CRON_SECRET;
+  const given = ctx.headers.get("authorization") ?? "";
+  if (!secret || secret.length < 24) return false;
+  const expected = Buffer.from(`Bearer ${secret}`);
+  return given.length === expected.length && (0, import_crypto16.timingSafeEqual)(Buffer.from(given), expected);
+}
+async function run(ctx) {
+  if (!authorised(ctx)) throw new ApiError(401, "unauthorised", "Not allowed.");
+  const sent = await dispatch({ limit: 50 });
+  const db = getPool();
+  const at = now2();
+  const tidied = {
+    sessions: (await db.query(`delete from staff_sessions where "expiresAt" < $1`, [at])).rowCount,
+    rateLimits: (await db.query(`delete from rate_limit_counters where window_start < $1::timestamptz - interval '2 days'`, [at])).rowCount,
+    tokens: (await db.query(`delete from access_tokens where expires_at < $1::timestamptz - interval '30 days'`, [at])).rowCount
+  };
+  return { sent, tidied };
+}
+var jobRoutes = [
+  { method: "GET", path: /^jobs\/dispatch$/, skipOriginCheck: true, handler: run },
+  { method: "POST", path: /^jobs\/dispatch$/, skipOriginCheck: true, handler: run }
+];
+
 // server/platform/app.ts
 var publicRoutes = [
   {
@@ -57877,7 +58910,7 @@ var publicRoutes = [
     }
   }
 ];
-var routes = [...publicRoutes, ...staffRoutes];
+var routes = [...publicRoutes, ...bookingRoutes, ...staffRoutes, ...staffBookingRoutes, ...jobRoutes];
 async function handler(req, res) {
   const ctx = createCtx(req, res);
   try {
@@ -57887,7 +58920,7 @@ async function handler(req, res) {
     if (!matches.length) throw new ApiError(404, "not_found", "Not found.");
     const route = matches.find((r) => r.method === ctx.method);
     if (!route) throw new ApiError(405, "method_not_allowed", "Method not allowed.");
-    assertSameOrigin(ctx);
+    if (!route.skipOriginCheck) assertSameOrigin(ctx);
     const result = await route.handler(ctx, (ctx.route.match(route.path) ?? []).slice(1));
     return sendJson(ctx, 200, result);
   } catch (error3) {
