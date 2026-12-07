@@ -34,6 +34,8 @@ export function cleanSearch(pathname: string, search: string, approvedCodes: str
 
 export function stripTrackingParams() {
   if (typeof window === 'undefined' || !window.location.search) return
+  // The staff workspace reads its one-time tokens itself and removes them from the address bar.
+  if (window.location.pathname.startsWith('/admin/')) return
   const result = cleanSearch(window.location.pathname, window.location.search)
   if (result.campaignCode) campaignCode = result.campaignCode
   if (result.changed) {

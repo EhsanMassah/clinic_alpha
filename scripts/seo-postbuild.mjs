@@ -282,7 +282,7 @@ for (const article of articles) {
 writeFileSync(
   resolve(dist, 'robots.txt'),
   indexable
-    ? `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /book\n\nSitemap: ${seo.siteUrl}/sitemap.xml\n`
+    ? `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /book\nDisallow: /admin\n\nSitemap: ${seo.siteUrl}/sitemap.xml\n`
     : 'User-agent: *\nDisallow: /\n'
 )
 if (!indexable) sitemap.length = 0

@@ -19,6 +19,7 @@ const Articles = lazy(() => import('./pages/Articles'))
 const ArticleDetail = lazy(() => import('./pages/ArticleDetail'))
 const MenopauseAssessment = lazy(() => import('./pages/MenopauseAssessment'))
 const NotFound = lazy(() => import('./pages/NotFound'))
+const AdminApp = lazy(() => import('./admin/AdminApp'))
 const Policies = {
   Privacy: lazy(() => import('./pages/Policies').then((m) => ({ default: m.Privacy }))),
   Cookies: lazy(() => import('./pages/Policies').then((m) => ({ default: m.Cookies }))),
@@ -39,6 +40,16 @@ function RouteEffects() {
 }
 
 export default function App() {
+  const { pathname } = useLocation()
+  // The staff workspace has its own layout, without the public header, footer or consent banner.
+  if (pathname === '/admin' || pathname.startsWith('/admin/'))
+    return (
+      <Suspense fallback={<div className="p-10" role="status">Loading…</div>}>
+        <Routes>
+          <Route path="/admin/*" element={<AdminApp />} />
+        </Routes>
+      </Suspense>
+    )
   return (
     <div className="flex min-h-screen flex-col">
       <LiquidBackground />
