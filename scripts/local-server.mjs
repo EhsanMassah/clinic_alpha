@@ -11,6 +11,7 @@
  *     POST /__mock/control         {"resend":"ok"|"fail"|"fail-receipt","booking":"configured"|"unconfigured","redis":"ok"|"down"}
  *     POST /__mock/reset           clear outbox, redis and controls
  *     GET  /__mock/redis-dump      current mock redis keys
+ *     POST /__mock/staff-owner     {"email","name","password"} create the first owner (synthetic)
  * Never deploy this file's behaviour: it exists so failure paths can be tested.
  */
 import { createServer } from 'node:http'
@@ -19,7 +20,10 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { extname, join, resolve } from 'node:path'
 import { build } from 'esbuild'
 import { gzipSync } from 'node:zlib'
+import { randomBytes } from 'node:crypto'
 import { root } from './load-clinic.mjs'
+import { startLocalDatabase } from './local-db.mjs'
+import { bootstrapOwner } from './staff-bootstrap.mjs'
 
 const port = Number(process.argv[2] || process.env.PORT || 4300)
 const dist = resolve(root, 'dist')
@@ -34,7 +38,17 @@ Object.assign(process.env, {
   REPORT_KV_REST_API_URL: `${base}/__mock/redis`,
   REPORT_KV_REST_API_TOKEN: 'local-test-token',
   ALLOWED_ORIGINS: `${base},http://localhost:${port}`,
+  // Staff workspace: a fresh random secret per run, so local sessions never outlive the server.
+  STAFF_AUTH_SECRET: randomBytes(32).toString('base64url'),
+  STAFF_AUTH_URL: base,
+  BOOKING_ENGINE: 'legacy',
 })
+
+// Isolated PostgreSQL (PGlite) with migrations and synthetic seed data, unless one is supplied.
+if (!process.env.DATABASE_URL) {
+  const local = await startLocalDatabase({ port: port + 10_000 })
+  process.env.DATABASE_URL = local.url
+}
 
 // ---------------------------------------------------------------- mocks
 let outbox = []
@@ -45,6 +59,7 @@ const reset = () => {
   redis = new Map()
   controls = { resend: 'ok', booking: 'configured', redis: 'ok' }
   process.env.BOOKING_INBOX = 'appointments@inbox.test'
+  process.env.BOOKING_ENGINE = 'legacy'
 }
 
 const b64 = (value) => Buffer.from(String(value)).toString('base64')
@@ -159,10 +174,20 @@ createServer(async (req, res) => {
         reset()
         return shimResponse(res).status(200).json({ ok: true })
       }
+      if (path === '/__mock/staff-owner') {
+        const body = await readJson(req)
+        try {
+          await bootstrapOwner(process.env.DATABASE_URL, body)
+        } catch (error) {
+          if (!/already exists/.test(error.message)) throw error
+        }
+        return shimResponse(res).status(200).json({ ok: true })
+      }
       if (path === '/__mock/control') {
         Object.assign(controls, await readJson(req))
         if (controls.booking === 'unconfigured') delete process.env.BOOKING_INBOX
         else process.env.BOOKING_INBOX = 'appointments@inbox.test'
+        if (['legacy', 'pilot', 'native'].includes(controls.engine)) process.env.BOOKING_ENGINE = controls.engine
         return shimResponse(res).status(200).json(controls)
       }
       if (path === '/__mock/resend/emails') {
@@ -185,7 +210,18 @@ createServer(async (req, res) => {
 
     applyHeaders(res, path)
     if (path.startsWith('/api/')) {
-      const handler = await loadHandler(path.slice(5).replace(/\/+$/, ''))
+      // vercel.json rewrites into functions, e.g. /api/v1/x -> /api/platform?route=x (query kept).
+      let target = path
+      for (const rule of vercel.rewrites ?? []) {
+        const match = rule.destination.startsWith('/api/') && path.match(new RegExp(`^${rule.source}$`))
+        if (!match) continue
+        const dest = new URL(rule.destination.replace(/\$(\d)/g, (_, i) => match[Number(i)] ?? ''), base)
+        for (const [k, v] of url.searchParams) if (!dest.searchParams.has(k)) dest.searchParams.set(k, v)
+        req.url = dest.pathname + dest.search
+        target = dest.pathname
+        break
+      }
+      const handler = await loadHandler(target.slice(5).replace(/\/+$/, ''))
       if (!handler) return shimResponse(res).status(404).json({ error: 'Not found' })
       return await handler(req, shimResponse(res))
     }

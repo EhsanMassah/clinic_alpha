@@ -1,0 +1,46 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`staff permission matrix > matches the documented matrix 1`] = `
+{
+  "administrator": [
+    "requests.read",
+    "requests.assign",
+    "invitations.issue",
+    "appointments.read",
+    "appointments.manage",
+    "availability.manage",
+    "patients.read",
+    "communications.manage",
+  ],
+  "clinician": [
+    "requests.read",
+    "requests.review",
+    "clinical.read",
+    "invitations.issue",
+    "appointments.read",
+    "availability.manage",
+    "patients.read",
+  ],
+  "finance": [
+    "payments.read",
+    "payments.refund",
+    "reports.read",
+    "exports.run",
+  ],
+  "owner": [
+    "staff.manage",
+    "audit.read",
+    "settings.manage",
+    "availability.manage",
+    "requests.read",
+    "requests.assign",
+    "appointments.read",
+    "appointments.manage",
+    "patients.read",
+    "payments.read",
+    "communications.manage",
+    "reports.read",
+    "exports.run",
+  ],
+}
+`;
