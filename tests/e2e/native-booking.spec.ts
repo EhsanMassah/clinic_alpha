@@ -15,11 +15,19 @@ test('native booking: choose a time, book, then cancel from the emailed link', a
   await expect(page.getByText(/Times are UK time \(UTC[+−]\d\)/)).toBeVisible()
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 
-  // The first day with times is preselected; pick its first time.
+  // Choosing a day brings its times into view, with focus on their heading.
+  const otherDay = page.getByRole('list', { name: 'Days' }).getByRole('button', { pressed: false, disabled: false }).first()
+  await otherDay.click()
+  const timeHeading = page.getByRole('heading', { name: /^Choose a time on/ })
+  await expect(timeHeading).toBeFocused()
+  await expect(timeHeading).toBeInViewport()
+
+  // Choosing a time brings the details form into view.
   const firstTime = page.getByRole('button', { pressed: false, name: /^\d\d:\d\d$/ }).first()
   const chosen = await firstTime.innerText()
   await firstTime.click()
   await expect(page.getByRole('heading', { name: 'Your details' })).toBeFocused()
+  await expect(page.getByRole('heading', { name: 'Your details' })).toBeInViewport()
   await expect(page.getByText(/Fee £195\./)).toBeVisible()
 
   // Errors are summarised and linked; details are kept.

@@ -7,7 +7,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CLINIC } from '../config/clinic'
 import { FactText, canShow, factValue } from '../config/facts'
-import { URGENT_SHORT } from '../content/safety'
 import { formatDateLong, utcOffsetLabel, validateDetails, type DetailErrors } from './schedule'
 import { fetchAvailability, formatPrice, formatUkDateTime, localEquivalent, post, type Availability, type PublicAppointment } from './engine'
 import { londonToUtc } from './schedule'
@@ -40,6 +39,11 @@ export default function NativeBooking({ initialType, fromReport, onUnavailable }
   const [booked, setBooked] = useState<PublicAppointment | null>(null)
   const key = useRef(newKey())
   const detailsHeading = useRef<HTMLHeadingElement>(null)
+  const dayHeading = useRef<HTMLHeadingElement>(null)
+  const timeHeading = useRef<HTMLHeadingElement>(null)
+  /** The step to bring into view after the next render: each choice moves the visitor on. */
+  const [reveal, setReveal] = useState<'day' | 'time' | 'details' | null>(null)
+  const typeChanged = useRef(false)
   const summaryRef = useRef<HTMLDivElement>(null)
   const doneRef = useRef<HTMLHeadingElement>(null)
 
@@ -47,6 +51,10 @@ export default function NativeBooking({ initialType, fromReport, onUnavailable }
     setData('loading')
     const result = await fetchAvailability(t)
     setData(result)
+    if (typeChanged.current) {
+      typeChanged.current = false
+      setReveal('day')
+    }
     if (!keepSelection && result?.configured) {
       const first = result.days.findIndex((d) => d.times.length > 0)
       setWeek(first >= 0 ? Math.floor(first / 7) : 0)
@@ -60,6 +68,18 @@ export default function NativeBooking({ initialType, fromReport, onUnavailable }
   useEffect(() => {
     if (booked) doneRef.current?.focus()
   }, [booked])
+
+  // Scroll the next step to the top of the screen (below the sticky header) and move focus to
+  // its heading, so nobody has to scroll or tab back to find it. Instant if motion is reduced.
+  useEffect(() => {
+    if (!reveal) return
+    const target = { day: dayHeading, time: timeHeading, details: detailsHeading }[reveal].current
+    if (!target) return
+    const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    target.focus({ preventScroll: true })
+    target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+    setReveal(null)
+  }, [reveal, data, date, time])
 
   // A new idempotency key whenever what is being booked changes.
   useEffect(() => {
@@ -78,7 +98,7 @@ export default function NativeBooking({ initialType, fromReport, onUnavailable }
   function chooseTime(t: string) {
     setTime(t)
     setProblem(null)
-    requestAnimationFrame(() => detailsHeading.current?.focus())
+    setReveal('details')
   }
 
   async function submit(e: React.FormEvent) {
@@ -108,6 +128,7 @@ export default function NativeBooking({ initialType, fromReport, onUnavailable }
     if (result.code === 'slot_unavailable') {
       setTime(null)
       setProblem({ message: result.message, alternatives: (result.details?.alternatives as { date: string; time: string }[]) ?? [] })
+      setReveal('time')
       void load(type, true)
     } else if (result.status === 400 && result.details?.fields) {
       setErrors(result.details.fields as DetailErrors)
@@ -141,7 +162,6 @@ export default function NativeBooking({ initialType, fromReport, onUnavailable }
           </p>
         </div>
         <p className="mt-6 text-base">We’ve emailed you a link to view or cancel this appointment. If it doesn’t arrive, check your junk folder.</p>
-        <p className="mt-6 text-base text-ink-muted">{URGENT_SHORT}</p>
         <p className="mt-8">
           <Link to="/" className="text-link">
             Back to the homepage
@@ -170,7 +190,10 @@ export default function NativeBooking({ initialType, fromReport, onUnavailable }
         <div className="mt-2 grid gap-3 sm:grid-cols-2">
           {(['new', 'follow-up'] as Type[]).map((t) => (
             <label key={t} className="flex min-h-[56px] cursor-pointer items-center gap-3 rounded-xl border border-line bg-white px-4 py-3 has-[:checked]:border-navy has-[:checked]:bg-sky/50">
-              <input type="radio" name="appointment-type" className="h-5 w-5 shrink-0 accent-[rgb(22,40,75)]" checked={type === t} onChange={() => setType(t)} />
+              <input type="radio" name="appointment-type" className="h-5 w-5 shrink-0 accent-[rgb(22,40,75)]" checked={type === t} onChange={() => {
+                  typeChanged.current = true
+                  setType(t)
+                }} />
               <span>
                 <span className="block font-semibold">{t === 'new' ? 'First consultation' : 'Follow-up'}</span>
                 {type === t && (
@@ -186,7 +209,7 @@ export default function NativeBooking({ initialType, fromReport, onUnavailable }
 
       <section aria-labelledby="day-title">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 id="day-title" className="font-display text-2xl text-navy">
+          <h2 id="day-title" ref={dayHeading} tabIndex={-1} className="scroll-mt-28 font-display text-2xl text-navy focus:outline-none">
             Choose a day
           </h2>
           <div className="flex gap-2">
@@ -212,6 +235,7 @@ export default function NativeBooking({ initialType, fromReport, onUnavailable }
                   onClick={() => {
                     setDate(d.date)
                     setTime(null)
+                    setReveal('time')
                   }}
                   className={`flex w-full flex-col items-center rounded-xl border px-1 py-2 text-sm sm:text-base ${selected ? 'border-navy bg-navy text-white' : empty ? 'border-line text-ink-muted opacity-50' : 'border-line bg-white hover:border-navy'}`}
                 >
@@ -228,7 +252,7 @@ export default function NativeBooking({ initialType, fromReport, onUnavailable }
 
       {chosenDay && (
         <section aria-labelledby="time-title">
-          <h2 id="time-title" className="font-display text-2xl text-navy">
+          <h2 id="time-title" ref={timeHeading} tabIndex={-1} className="scroll-mt-28 font-display text-2xl text-navy focus:outline-none">
             Choose a time on {formatDateLong(chosenDay.date)}
           </h2>
           <p className="mt-1 text-base text-ink-muted">
@@ -285,7 +309,7 @@ export default function NativeBooking({ initialType, fromReport, onUnavailable }
 
       {date && time && startIso && (
         <form onSubmit={submit} noValidate className="glass-card p-6 sm:p-8" aria-labelledby="details-title">
-          <h2 id="details-title" ref={detailsHeading} tabIndex={-1} className="font-display text-2xl text-navy focus:outline-none">
+          <h2 id="details-title" ref={detailsHeading} tabIndex={-1} className="scroll-mt-28 font-display text-2xl text-navy focus:outline-none">
             Your details
           </h2>
           <div className="mt-4 rounded-xl bg-paper p-4 text-[1.0625rem]">
@@ -362,7 +386,7 @@ export default function NativeBooking({ initialType, fromReport, onUnavailable }
 
           {eligibility && eligibility.length > 0 && (
             <p className="mt-6 text-[1.0625rem]">
-              Online booking is for people who <FactText fact={CLINIC.booking.eligibility} format={(items) => joinList(items)} />. {URGENT_SHORT}
+              Online booking is for people who <FactText fact={CLINIC.booking.eligibility} format={(items) => joinList(items)} />.
             </p>
           )}
           {fromReport && (

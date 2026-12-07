@@ -6,7 +6,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { usePageMetadata } from '../hooks/usePageMetadata'
-import { URGENT_SHORT } from '../content/safety'
 import { formatPrice, formatUkDateTime, localEquivalent, post, type PublicAppointment } from '../booking/engine'
 
 const STATUS: Record<PublicAppointment['status'], string> = {
@@ -138,7 +137,7 @@ export default function ManageBooking() {
       {state === 'ready' && !a.cancellation.allowed && a.status !== 'cancelled' && (
         <p className="mt-6 text-[1.0625rem]">This appointment can no longer be cancelled online. Please contact us.</p>
       )}
-      <p className="mt-8 text-base text-ink-muted">To change the time, cancel this appointment and book another, or contact us. {URGENT_SHORT}</p>
+      <p className="mt-8 text-base text-ink-muted">To change the time, cancel this appointment and book another, or contact us.</p>
     </>
   )
 }

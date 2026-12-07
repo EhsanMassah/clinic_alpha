@@ -105,7 +105,7 @@ function DirectBooking({ isFollowUp, fromReport }: { isFollowUp: boolean; fromRe
           {eligibility && eligibility.length > 0 && (
             <p className="mt-3 text-[1.0625rem]">
               Online booking is for people who{' '}
-              <FactText fact={CLINIC.booking.eligibility} format={(items) => joinList(items)} />. {URGENT_SHORT}
+              <FactText fact={CLINIC.booking.eligibility} format={(items) => joinList(items)} />.
             </p>
           )}
           {fromReport && (
@@ -291,7 +291,7 @@ export default function Book() {
             If you don’t hear from us, check your junk folder, then contact us quoting reference {result.reference}.
           </p>
           <AlternativeContact />
-          <p className="mt-6 text-base text-ink-muted">{MESSAGES_NOT_MONITORED_FOR_URGENT} {URGENT_SHORT}</p>
+          <p className="mt-6 text-base text-ink-muted">{MESSAGES_NOT_MONITORED_FOR_URGENT}</p>
           <p className="mt-8">
             <Link to="/" className="text-link">Back to the homepage</Link>
           </p>
