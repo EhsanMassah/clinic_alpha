@@ -29,7 +29,9 @@ test('complete, review, edit, report, print control and talk-it-through link', a
   await page.getByRole('button', { name: 'Create my report' }).click()
   await expect(page.getByRole('button', { name: 'Print or save as PDF' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Would you like to talk it through?' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'See consultation fees and availability' })).toHaveAttribute('href', '/menopause-consultation')
+  const talk = page.locator('section', { has: page.getByRole('heading', { name: 'Would you like to talk it through?' }) })
+  await expect(talk.getByRole('link', { name: 'Book appointment' })).toHaveAttribute('href', '/book?from=report')
+  await expect(talk.getByRole('link', { name: 'What the consultation includes' })).toHaveAttribute('href', '/menopause-consultation')
   // No stage label or severity band on screen
   const text = await page.locator('main').innerText()
   expect(text).not.toMatch(/perimenopause pattern|Postmenopause|Surgical menopause|Moderate range|Severe range/i)

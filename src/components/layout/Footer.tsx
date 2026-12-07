@@ -6,6 +6,7 @@ import { URGENT_SHORT } from '../../content/safety'
 import { NAV_ITEMS } from './nav'
 
 const POLICY_LINKS = [
+  { label: 'Patient information', to: '/patient-information' },
   { label: 'Privacy notice', to: '/privacy' },
   { label: 'Cookies and preferences', to: '/cookies' },
   { label: 'Complaints', to: '/complaints' },

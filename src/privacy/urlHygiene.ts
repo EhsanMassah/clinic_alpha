@@ -7,7 +7,7 @@ import { CLINIC } from '../config/clinic'
  * Hosting access logs still record the original request URL: see the data-flow register.
  */
 const ALLOWED: Record<string, string[]> = {
-  '/book': ['type'],
+  '/book': ['type', 'via', 'from'],
   '/menopause-assessment': import.meta.env.DEV ? ['demo', 'step'] : [],
 }
 

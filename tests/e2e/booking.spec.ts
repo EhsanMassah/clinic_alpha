@@ -6,15 +6,60 @@ test.beforeEach(async ({ request }) => resetMocks(request))
 test('every appointment button on public pages leads to /book', async ({ page }) => {
   for (const route of ['/', ...PUBLIC_ROUTES]) {
     await page.goto(route)
-    const links = page.locator('a', { hasText: /Request an appointment|View available appointments|^Appointments$|Arrange a follow-up/ })
+    const links = page.locator('a', { hasText: /Request an appointment|Book appointment|^Book$|Arrange a follow-up|Book a follow-up/ })
     for (const href of await links.evaluateAll((els) => els.map((e) => e.getAttribute('href')))) {
       expect(href, `${route}`).toMatch(/^\/book(\?type=follow-up)?$/)
     }
   }
 })
 
-async function fillRequest(page: import('@playwright/test').Page, email = 'testy@example.test') {
+const SCHEDULER = /^https:\/\/booking\.pabau\.com\/the-surrey-park-clinic\/online-bookings\/[0-9a-f-]+\/service\?category=\d+$/
+
+test('mobile: a Book appointment button stays on screen on public pages', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'mobile-390', 'phones only')
+  for (const route of ['/', '/menopause-consultation', '/fees', '/contact', '/privacy']) {
+    await page.goto(route)
+    const bar = page.locator('div.fixed.bottom-0').getByRole('link', { name: 'Book appointment' })
+    await expect(bar, route).toBeInViewport()
+    await page.mouse.wheel(0, 3000)
+    await expect(bar, route).toBeInViewport()
+  }
   await page.goto('/book')
+  await expect(page.locator('div.fixed.bottom-0')).toHaveCount(0)
+})
+
+test('direct booking: fees, then eligibility, then the scheduler without tracking parameters', async ({ page }) => {
+  await page.goto('/book')
+  await expect(page.getByRole('heading', { level: 1, name: 'Book an appointment' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /Fees/ })).toBeVisible()
+  await expect(page.locator('#scheduler-link')).toHaveCount(0)
+  const boxes = page.getByRole('group', { name: 'Please confirm each of these:' }).getByRole('checkbox')
+  for (let i = 0; i < (await boxes.count()); i++) await boxes.nth(i).check({ force: true })
+  const href = await page.locator('#scheduler-link').getAttribute('href')
+  expect(href).toMatch(SCHEDULER)
+  expect(href).not.toMatch(/_gl=|consent_state|_ga|gclid/)
+})
+
+test('direct booking: not eligible shows signposting; follow-ups skip the checks', async ({ page }) => {
+  await page.goto('/book')
+  await page.getByRole('button', { name: 'One or more of these doesn’t apply to me' }).click()
+  await expect(page.getByText('Please don’t book online.')).toBeVisible()
+  await page.goto('/book?type=follow-up')
+  await expect(page.locator('#scheduler-link')).toHaveAttribute('href', SCHEDULER)
+})
+
+test('booking from the report reminds people to bring it', async ({ page }) => {
+  await page.goto('/book?from=report')
+  await expect(page.getByText('Bring your symptom report.')).toBeVisible()
+})
+
+test('consultation page shows the availability message', async ({ page }) => {
+  await page.goto('/menopause-consultation')
+  await expect(page.getByText('Appointments available this week. Don’t wait to get started.')).toBeVisible()
+})
+
+async function fillRequest(page: import('@playwright/test').Page, email = 'testy@example.test') {
+  await page.goto('/book?via=request')
   await page.getByLabel('First consultation (new patient)').check({ force: true })
   await page.getByLabel('Your name').fill('Testy Synthetic')
   await page.getByLabel('Email address').fill(email)
@@ -34,7 +79,7 @@ test('request: success states what has and has not happened, and reaches the inb
 })
 
 test('request: validation errors are summarised and linked to fields', async ({ page }) => {
-  await page.goto('/book')
+  await page.goto('/book?via=request')
   await page.getByRole('button', { name: 'Send request' }).click()
   const summary = page.getByRole('alert').filter({ hasText: 'There is a problem' })
   await expect(summary).toBeFocused()

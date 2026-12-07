@@ -1,7 +1,7 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
 import { CLINIC, type Appointment, type Fact } from '../../config/clinic'
-import { FactText, IS_PREVIEW, PendingMark, canShow, factValue, gbp, isVerified } from '../../config/facts'
+import { FOLLOW_UP_LABEL, FactText, IS_PREVIEW, PendingMark, canShow, factValue, gbp, isVerified } from '../../config/facts'
 import { BookingButton } from './Offer'
 
 const A = CLINIC.appointments
@@ -110,7 +110,7 @@ export default function Appointments({ headingLevel = 'h3' }: { headingLevel?: '
           appointment={A.followUp}
           description="For people who have already had a first consultation."
           action={
-            <BookingButton type="follow-up" label="Arrange a follow-up" className="btn-outline w-full !bg-white !text-navy sm:w-auto" />
+            <BookingButton type="follow-up" label={FOLLOW_UP_LABEL} className="btn-outline w-full !bg-white !text-navy sm:w-auto" />
           }
         />
       </div>

@@ -7,8 +7,9 @@ import EmailReport from '../components/assessment/EmailReport'
 import { ChoiceList, Question, ScaleRow, TextArea, inputClass } from '../components/assessment/Fields'
 import { SampleReport } from '../components/site/ReportPanel'
 import { ClinicianLine } from '../components/site/Clinician'
+import { OfferLine } from '../components/site/Offer'
 import { CLINIC } from '../config/clinic'
-import { FactText, PreviewNote, canShow, isVerified } from '../config/facts'
+import { BOOKING_LABEL, FactText, PreviewNote, canShow, isVerified } from '../config/facts'
 import { URGENT_POINTS } from '../content/safety'
 import {
   ALCOHOL_OPTIONS,
@@ -204,6 +205,10 @@ export default function MenopauseAssessment() {
               Change my answers
             </button>
           </div>
+          <p className="mt-4 text-base">
+            Optional: <a href="#talk-title" className="text-link">go through this report with a clinician</a> in a private
+            consultation.
+          </p>
           <div className="mt-4">
             <ResetControl />
           </div>
@@ -227,16 +232,7 @@ export default function MenopauseAssessment() {
         <div className="no-print">
           <EmailReport answers={answers} />
 
-          <section aria-labelledby="talk-title" className="mx-auto mt-10 max-w-3xl sheen-panel p-6 sm:p-8">
-            <h2 id="talk-title" className="font-display text-2xl text-navy">Would you like to talk it through?</h2>
-            <p className="mt-2 text-[1.0625rem]">
-              You can take this report to your GP. If you’d prefer a private appointment, you can also discuss it with{' '}
-              {canShow(CLINIC.clinician.name) ? <ClinicianLine /> : 'a clinician'} at Clinic Alpha.
-            </p>
-            <Link to="/menopause-consultation" className="btn-outline mt-5">
-              See consultation fees and availability
-            </Link>
-          </section>
+          <ConsultationOffer />
         </div>
       </div>
     )
@@ -264,6 +260,10 @@ export default function MenopauseAssessment() {
               </li>
               <li>
                 <strong>Delivery:</strong> on screen straight away, to print or save as a PDF. Email is optional.
+              </li>
+              <li>
+                <strong>Afterwards:</strong> take it to your GP, or, if you’d like, book an optional private consultation to
+                go through it with a clinician.
               </li>
             </ul>
             <p className="mt-5 rounded-xl border border-line bg-white p-4 text-base">
@@ -629,5 +629,38 @@ export default function MenopauseAssessment() {
         </div>
       </div>
     </div>
+  )
+}
+
+/**
+ * Optional next step after the report: a private consultation to go through it. Booking is never
+ * required, and nothing from the questionnaire is passed to the booking system.
+ */
+function ConsultationOffer() {
+  return (
+    <section aria-labelledby="talk-title" className="mx-auto mt-10 max-w-3xl scroll-mt-28 sheen-panel p-6 sm:p-8">
+      <p className="eyebrow">Optional</p>
+      <h2 id="talk-title" className="mt-2 font-display text-2xl text-navy sm:text-[1.85rem]">Would you like to talk it through?</h2>
+      <p className="mt-2 text-[1.0625rem]">
+        You can take this report to your GP. If you’d prefer a private appointment, you can go through it with{' '}
+        {canShow(CLINIC.clinician.name) ? <ClinicianLine /> : 'a clinician'} at Clinic Alpha, who can look at your answers
+        with you and agree next steps.
+      </p>
+      <p className="mt-3 text-[1.0625rem] font-semibold">
+        <OfferLine label="First consultation" />
+      </p>
+      <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
+        <Link to="/book?from=report" className="btn-navy">
+          {BOOKING_LABEL}
+        </Link>
+        <Link to="/menopause-consultation" className="text-link inline-flex min-h-[44px] items-center">
+          What the consultation includes
+        </Link>
+      </div>
+      <p className="mt-4 text-base text-ink-muted">
+        Your answers are not sent to the clinic or the booking system. To share the report, print it, save it as a PDF or email
+        it to yourself and bring it to your appointment.
+      </p>
+    </section>
   )
 }

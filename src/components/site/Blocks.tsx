@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { CLINIC, type FaqItem } from '../../config/clinic'
 import { BOOKING_LABEL, BOOKING_MODE, FactText, IS_PREVIEW, canShow, isVerified } from '../../config/facts'
@@ -138,56 +138,26 @@ export function TopicList() {
   )
 }
 
-const STICKY_ROUTES = ['/', '/menopause-consultation', '/fees', '/about', '/how-it-works', '/articles']
+/** Routes where a task is in progress and has its own next step, so the bar would compete with it. */
+const NO_STICKY_ROUTES = ['/book', '/menopause-assessment']
 
 /**
- * Compact appointment action for phones. Appears only after the page's main button
- * (id="primary-cta") has scrolled out of view, and hides again when the footer is visible.
- * Never shown on forms, booking or the questionnaire.
+ * Persistent appointment button for phones and tablets, on every page except booking itself and
+ * the questionnaire (whose report has its own optional consultation step). A spacer the same
+ * height keeps the footer clear of it.
  */
 export function StickyAppointmentBar() {
   const { pathname } = useLocation()
-  const [show, setShow] = useState(false)
-  const state = useRef({ ctaVisible: true, footerVisible: false, seen: false })
-  const allowed = STICKY_ROUTES.includes(pathname) || pathname.startsWith('/articles/')
-
-  useEffect(() => {
-    setShow(false)
-    state.current = { ctaVisible: true, footerVisible: false, seen: false }
-    if (!allowed || typeof IntersectionObserver === 'undefined') return
-    const update = () => setShow(state.current.seen && !state.current.ctaVisible && !state.current.footerVisible)
-    const observer = new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        if (entry.target.id === 'primary-cta') {
-          state.current.ctaVisible = entry.isIntersecting
-          state.current.seen = true
-        } else state.current.footerVisible = entry.isIntersecting
-      }
-      update()
-    })
-    const raf = requestAnimationFrame(() => {
-      const cta = document.getElementById('primary-cta')
-      const footer = document.querySelector('footer')
-      if (cta) observer.observe(cta)
-      else {
-        state.current.seen = true
-        state.current.ctaVisible = window.scrollY < 400
-      }
-      if (footer) observer.observe(footer)
-    })
-    return () => {
-      cancelAnimationFrame(raf)
-      observer.disconnect()
-    }
-  }, [pathname, allowed])
-
-  if (!allowed || !show) return null
+  if (NO_STICKY_ROUTES.some((route) => pathname.startsWith(route))) return null
   return (
-    <div className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-white/60 bg-white/80 px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur-sm lg:hidden">
-      <Link to="/book" className="btn-navy w-full">
-        {BOOKING_LABEL}
-      </Link>
-    </div>
+    <>
+      <div aria-hidden className="h-[84px] lg:hidden" />
+      <div className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-white/60 bg-white/85 px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur-sm lg:hidden">
+        <Link to="/book" className="btn-navy w-full">
+          {BOOKING_LABEL}
+        </Link>
+      </div>
+    </>
   )
 }
 

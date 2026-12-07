@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CLINIC } from '../config/clinic'
-import { FactText, PreviewNote, isVerified } from '../config/facts'
+import { FactText, PreviewNote, canShow, factValue, isVerified } from '../config/facts'
 import { routeMeta, usePageMetadata } from '../hooks/usePageMetadata'
 import { PageIntro } from '../components/site/Blocks'
 import { analyticsAvailable, readChoice, saveChoice, type Choice } from '../privacy/analytics'
-import { URGENT_POINTS } from '../content/safety'
+import { MESSAGES_NOT_MONITORED_FOR_URGENT, URGENT_POINTS } from '../content/safety'
+import { ClinicianLine, RegistrationLink } from '../components/site/Clinician'
 
 const P = CLINIC.policies
 
@@ -49,6 +50,35 @@ export function Privacy() {
         <li>Using the questionnaire never signs you up to marketing.</li>
       </ul>
 
+      <h2>Booking an appointment online</h2>
+      <ul>
+        <li>
+          Appointments are booked in <FactText fact={CLINIC.booking.schedulerName} />, an online booking system. When you
+          book, the details you enter there (such as your name, contact details, date of birth and any questions the booking
+          form asks) are collected by the booking system so your appointment can be arranged.
+        </li>
+        <li>
+          Who controls this information and how long it is kept: <FactText fact={P.bookingSystemPrivacy} />
+        </li>
+        <li>
+          The booking pages are run by <FactText fact={CLINIC.booking.schedulerName} />, not this website, and may use their
+          own cookies. Their privacy and cookie notices apply there.
+        </li>
+        <li>Nothing from the free symptom questionnaire is passed to the booking system.</li>
+      </ul>
+
+      <h2>Your consultation and clinical record</h2>
+      <p>
+        What you discuss in your consultation, and the plan you agree, are recorded in your clinical record. Where it is kept,
+        who can see it and how long it is kept: <FactText fact={P.clinicalRecords} />
+      </p>
+
+      <h2>WhatsApp</h2>
+      <p>
+        WhatsApp is an optional extra way to ask practical questions about appointments. Messages are handled by WhatsApp
+        (Meta) under its own terms. Please don’t send symptoms, medical history or reports by WhatsApp.
+      </p>
+
       <h2>Appointment requests and messages</h2>
       <ul>
         <li>Appointment requests (name, email, optional phone, availability and how you heard about us) are emailed to the clinic’s appointment inbox through Resend so we can reply. We do not ask for health information in these forms.</li>
@@ -65,6 +95,7 @@ export function Privacy() {
       <h2>Who processes your information for us</h2>
       <ul>
         <li>Vercel: website hosting. Records technical request logs, including IP address and the page address.</li>
+        <li><FactText fact={CLINIC.booking.schedulerName} />: online appointment booking.</li>
         <li>Resend: email delivery for reports and appointment requests.</li>
         <li>Upstash: database for contact messages, rate-limit counters and duplicate-request markers.</li>
         <li>Contentful: article content, if enabled. Receives no information about you beyond a normal web request.</li>
@@ -135,10 +166,10 @@ export function BookingTerms() {
   const a = CLINIC.appointments
   return (
     <PolicyShell path="/booking-terms" title="Booking and cancellation terms" intro="The practical terms for appointments.">
-      <h2>Requests and confirmation</h2>
+      <h2>Booking and confirmation</h2>
       <p>
-        An appointment request is not a booking. Your appointment is confirmed only when you receive a confirmation for a
-        specific date and time.
+        Appointments are booked online. Your appointment is confirmed only when you see its confirmation and receive a
+        confirmation email for a specific date and time. A request sent through our request form is not a booking.
       </p>
       <h2>Payment</h2>
       <p><FactText fact={a.paymentTiming} /></p>
@@ -170,6 +201,147 @@ export function Accessibility() {
         If you need information in another format, or adjustments for an appointment, <Link to="/contact" className="text-link">contact the clinic</Link>.
       </p>
       <h2>Urgent help</h2>
+      <ul>
+        {URGENT_POINTS.map((point) => (
+          <li key={point}>{point}</li>
+        ))}
+      </ul>
+    </PolicyShell>
+  )
+}
+
+/** Practical information for patients in one place, built from the same facts as the rest of the site. */
+export function PatientInformation() {
+  const a = CLINIC.appointments
+  const p = CLINIC.provider
+  const eligibility = factValue(CLINIC.booking.eligibility)
+  return (
+    <PolicyShell
+      path="/patient-information"
+      title="Patient information"
+      intro="Who provides your care, who the service is for, how booking and fees work, what happens to your information and what to do if something goes wrong."
+    >
+      <h2>Who provides your care</h2>
+      <ul>
+        <li>
+          Service: Clinic Alpha
+          {canShow(p.legalEntity) && (
+            <>
+              , provided by <FactText fact={p.legalEntity} />
+            </>
+          )}
+          .
+        </li>
+        <li>
+          Your clinician: <ClinicianLine />. <Link to="/about" className="text-link">Meet your clinician</Link>
+        </li>
+        {canShow(CLINIC.clinician.registration) && (
+          <li>
+            <RegistrationLink />
+          </li>
+        )}
+        {canShow(p.regulatoryStatus) && (
+          <li>
+            Registration: <FactText fact={p.regulatoryStatus} />
+          </li>
+        )}
+      </ul>
+
+      <h2>Who the service is for</h2>
+      <p>
+        Adults who want time with a clinician to talk about perimenopause or menopause.{' '}
+        {canShow(p.serviceArea) && (
+          <>
+            <FactText fact={p.serviceArea} />.
+          </>
+        )}
+      </p>
+      {eligibility && (
+        <>
+          <p>Before booking, new patients confirm that:</p>
+          <ul>
+            {eligibility.map((item) => (
+              <li key={item}>
+                <FactText fact={{ ...CLINIC.booking.eligibility, value: [item] }} format={(v) => v[0]} />
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {canShow(CLINIC.clinician.scope) && (
+        <p>
+          <FactText fact={CLINIC.clinician.scope} />
+        </p>
+      )}
+      <p>
+        This is not an emergency or urgent service. {MESSAGES_NOT_MONITORED_FOR_URGENT}
+      </p>
+
+      <h2>Booking, fees and cancelling</h2>
+      <ul>
+        <li>
+          Book online at <Link to="/book" className="text-link">book an appointment</Link>. You see live availability and the
+          fee before you confirm.
+        </li>
+        <li>
+          Fees, what they include and possible extra costs are on the <Link to="/fees" className="text-link">fees page</Link>.
+        </li>
+        <li>
+          Payment: <FactText fact={a.paymentTiming} />
+        </li>
+        <li>
+          Cancelling and rescheduling: <FactText fact={a.cancellation} />{' '}
+          <Link to="/booking-terms" className="text-link">Booking and cancellation terms</Link>
+        </li>
+      </ul>
+
+      <h2>Your appointment</h2>
+      <ul>
+        <li>
+          Format: <FactText fact={a.initial.format} />
+          {canShow(a.initial.durationMinutes) && (
+            <>
+              , <FactText fact={a.initial.durationMinutes} format={(m) => `${m} minutes`} />
+            </>
+          )}
+          . Please join from somewhere private where you can talk freely.
+        </li>
+        <li>You can ask questions at any point. Any test, treatment or referral, and any cost, is explained before you decide.</li>
+        <li>
+          After the appointment: <FactText fact={a.afterConsultation} />
+        </li>
+        <li>
+          Follow-up: <FactText fact={a.continuity} />
+        </li>
+        <li>
+          If the service isn’t suitable for you: <FactText fact={a.unsuitableOutcome} />
+        </li>
+      </ul>
+
+      <h2>Your information</h2>
+      <ul>
+        <li>The free symptom questionnaire stays in your browser. Nothing is sent unless you choose to email the report to yourself.</li>
+        <li>
+          Booking details are held by our booking system (<FactText fact={CLINIC.booking.schedulerName} />):{' '}
+          <FactText fact={CLINIC.policies.bookingSystemPrivacy} />
+        </li>
+        <li>
+          Your consultation is recorded in your clinical record: <FactText fact={CLINIC.policies.clinicalRecords} />
+        </li>
+        <li>We do not use advertising pixels on this website, and using it never signs you up to marketing.</li>
+        <li>
+          You can ask for a copy of your information, or for it to be corrected or deleted. Read the{' '}
+          <Link to="/privacy" className="text-link">privacy notice</Link> for details and your rights.
+        </li>
+      </ul>
+
+      <h2>Contact, concerns and complaints</h2>
+      <p>
+        For practical questions, <Link to="/contact" className="text-link">contact the clinic</Link>. If you are unhappy with
+        your care or our service, see <Link to="/complaints" className="text-link">how to make a complaint</Link>.
+      </p>
+
+      <h2>If you need help now</h2>
       <ul>
         {URGENT_POINTS.map((point) => (
           <li key={point}>{point}</li>

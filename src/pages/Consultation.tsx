@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { CLINIC } from '../config/clinic';
-import { FactText, PreviewNote, canShow } from '../config/facts';
+import { FOLLOW_UP_LABEL, FactText, PreviewNote, canShow, factValue } from '../config/facts';
 import { routeMeta, usePageMetadata } from '../hooks/usePageMetadata';
 import { useStructuredData } from '../hooks/useStructuredData';
 import {
@@ -81,6 +81,12 @@ export default function Consultation() {
                 <RegistrationLink />
               </p>
             )}
+            {factValue(CLINIC.booking.availabilityMessage) && (
+              <p className="mt-5 inline-flex items-center gap-2.5 rounded-full border border-navy/15 bg-white/85 px-4 py-2 text-[1.0625rem] font-semibold text-navy">
+                <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#2f7d4f]" />
+                <FactText fact={CLINIC.booking.availabilityMessage} />
+              </p>
+            )}
             <div className="mt-6">
               <BookingButton id="primary-cta" className="w-full sm:w-auto" />
             </div>
@@ -88,7 +94,7 @@ export default function Consultation() {
             <p className="mt-3 text-base text-ink-muted">
               Already a patient?{' '}
               <Link to="/book?type=follow-up" className="text-link font-medium">
-                Arrange a follow-up
+                {FOLLOW_UP_LABEL}
               </Link>
             </p>
           </div>
@@ -149,7 +155,8 @@ export default function Consultation() {
                 <Link to="/menopause-assessment" className="text-link">
                   free symptom report
                 </Link>{' '}
-                first and bring it along. It is optional.
+                first and bring it along. It is optional, and your report ends
+                with a link to book if you decide you’d like to talk it through.
               </p>
             </Detail>
             <Detail title="After the appointment">

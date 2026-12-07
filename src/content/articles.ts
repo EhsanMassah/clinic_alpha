@@ -1,8 +1,10 @@
-import { IS_PREVIEW } from '../config/facts'
 import type { CmsArticle } from '../services/contentful'
 
-/** Approved articles are public. Held articles are visible only in preview builds, marked. */
+/**
+ * Only clinically approved articles are shown, in every build. Held articles contain unreviewed
+ * clinical claims and the live site currently runs as a preview build, so they stay hidden there too.
+ */
 export const isApproved = (a: CmsArticle) =>
   a.review.status === 'approved' && Boolean(a.author && a.review.reviewedBy && a.review.reviewedOn)
 
-export const isListable = (a: CmsArticle) => isApproved(a) || IS_PREVIEW
+export const isListable = (a: CmsArticle) => isApproved(a)

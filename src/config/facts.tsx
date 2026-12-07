@@ -65,8 +65,9 @@ export const gbp = (value: number) => `£${value.toLocaleString('en-GB')}`
 const bookingMode = factValue(CLINIC.booking.mode) ?? 'request'
 
 /** Button label that matches where the appointment action goes. */
-export const BOOKING_LABEL = bookingMode === 'direct' ? 'View available appointments' : 'Request an appointment'
+export const BOOKING_LABEL = bookingMode === 'direct' ? 'Book appointment' : 'Request an appointment'
 export const BOOKING_MODE = bookingMode
+export const FOLLOW_UP_LABEL = bookingMode === 'direct' ? 'Book a follow-up' : 'Arrange a follow-up'
 
 export const clinicianName = () => factValue(CLINIC.clinician.name)
 export const clinicianRole = () => factValue(CLINIC.clinician.role)

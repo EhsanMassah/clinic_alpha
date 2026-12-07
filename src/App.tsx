@@ -26,6 +26,7 @@ const Policies = {
   Complaints: lazy(() => import('./pages/Policies').then((m) => ({ default: m.Complaints }))),
   BookingTerms: lazy(() => import('./pages/Policies').then((m) => ({ default: m.BookingTerms }))),
   Accessibility: lazy(() => import('./pages/Policies').then((m) => ({ default: m.Accessibility }))),
+  PatientInformation: lazy(() => import('./pages/Policies').then((m) => ({ default: m.PatientInformation }))),
 }
 
 /** Scroll to top on navigation (unless going to an anchor) and record allowed page views. */
@@ -68,6 +69,7 @@ export default function App() {
             <Route path="/complaints" element={<Policies.Complaints />} />
             <Route path="/booking-terms" element={<Policies.BookingTerms />} />
             <Route path="/accessibility" element={<Policies.Accessibility />} />
+            <Route path="/patient-information" element={<Policies.PatientInformation />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>

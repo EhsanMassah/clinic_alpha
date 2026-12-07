@@ -66,7 +66,7 @@ export default function Header() {
               to="/book"
               className="btn-navy min-h-[44px] whitespace-nowrap px-3.5 py-2 text-[0.9rem] min-[360px]:px-4 sm:px-5 sm:text-[0.95rem]"
             >
-              <span className="sm:hidden lg:inline xl:hidden">Appointments</span>
+              <span className="sm:hidden lg:inline xl:hidden">Book</span>
               <span className="hidden sm:inline lg:hidden xl:inline">{BOOKING_LABEL}</span>
             </Link>
           )}

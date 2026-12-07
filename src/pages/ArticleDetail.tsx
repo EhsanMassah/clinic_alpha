@@ -31,7 +31,7 @@ export default function ArticleDetail() {
   const { slug } = useParams()
   const { article, loading } = useContentfulArticle(slug)
   const approved = article ? isApproved(article) : false
-  const visible = article && (approved || IS_PREVIEW)
+  const visible = article && approved
   const paragraphs = (article?.body ?? '').split(/\n\s*\n/).filter((p) => p.trim())
 
   usePageMetadata({

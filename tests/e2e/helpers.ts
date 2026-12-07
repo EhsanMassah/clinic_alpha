@@ -1,6 +1,6 @@
 import { expect, type APIRequestContext, type Page } from '@playwright/test'
 
-export const PUBLIC_ROUTES = ['/', '/menopause-consultation', '/fees', '/about', '/how-it-works', '/contact', '/articles', '/privacy', '/cookies', '/complaints', '/booking-terms', '/accessibility']
+export const PUBLIC_ROUTES = ['/', '/menopause-consultation', '/fees', '/about', '/how-it-works', '/contact', '/articles', '/privacy', '/cookies', '/complaints', '/booking-terms', '/accessibility', '/patient-information']
 
 export async function resetMocks(request: APIRequestContext, controls?: Record<string, string>) {
   await request.post('/__mock/reset')

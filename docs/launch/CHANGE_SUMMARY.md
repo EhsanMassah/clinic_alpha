@@ -51,6 +51,20 @@ Branch `rebuild/menopause-launch`. Nothing has been deployed, no ads have starte
 
 **Accessibility.** WCAG 2.2 AA checks run on every route at 390 and 1440 px. The site has a skip link, one `main` and one H1 per page, a focus-trapped mobile menu, 44 px targets, and support for forced colours and reduced motion.
 
+## Update, 7 Dec 2026: online booking
+
+- **Booking runs through Pabau.** `booking.mode` is `direct` and `booking.schedulerUrl` points to the Pabau menopause category. The copied link's `_gl` and `consent_state=granted` parameters were removed so the site never pre-grants cookie consent or passes analytics IDs.
+- **`/book` order:** fees, then eligibility checks for new patients, then "See available times". The button to the scheduler appears only after each eligibility point is confirmed (`booking.eligibility`, draft until confirmed). There is also a not-eligible route with signposting. Follow-ups go straight to the scheduler.
+- **Other routes:** WhatsApp is shown as an additional route on `/book` and `/contact`. The request form stays available as a fallback at `/book?via=request`.
+- **Mobile:** a persistent "Book appointment" bar shows on every page except `/book` and the questionnaire. The homepage's main action is now booking, and the fees section comes straight after the opening, with the free report lower down.
+- **Questionnaire:** the report ends with an optional consultation panel with fees and a "Book appointment" link (`/book?from=report`). Questionnaire answers are never passed to the booking system.
+- **Privacy and patient information:**
+  - The privacy notice now covers the booking system, clinical records and WhatsApp.
+  - There is a new `/patient-information` page.
+  - New essential facts: `policies.bookingSystemPrivacy` (the Pabau account belongs to The Surrey Park Clinic, so the controller needs confirming) and `policies.clinicalRecords`.
+- **Claims:** articles held for clinical review are hidden in every build, because the live site runs in preview mode.
+- **Availability message:** "Appointments available this week. Don't wait to get started." is on `/menopause-consultation` (`booking.availabilityMessage`). Switch it off whenever there are no slots this week.
+
 ## Routes
 
 | Route | Purpose |
@@ -60,7 +74,8 @@ Branch `rebuild/menopause-launch`. Nothing has been deployed, no ads have starte
 | `/fees` | Fees, inclusions, extras, example total |
 | `/about` | Clinician profile (text-first until a real portrait is supplied) |
 | `/how-it-works` | Request → appointment → plan |
-| `/book`, `/book?type=follow-up` | Shared booking entry (noindex) |
+| `/book`, `/book?type=follow-up` | Fees, eligibility, then the Pabau scheduler (noindex). `?via=request` opens the request form |
+| `/patient-information` | Patient information |
 | `/menopause-assessment` | Free symptom report (ad destination) |
 | `/contact` | Administrative contact |
 | `/articles`, `/articles/:slug` | Articles (held until clinically reviewed) |

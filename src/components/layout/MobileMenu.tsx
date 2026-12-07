@@ -2,12 +2,13 @@ import React, { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, NavLink } from 'react-router-dom'
 import { NAV_ITEMS } from './nav'
-import { BOOKING_LABEL } from '../../config/facts'
+import { BOOKING_LABEL, FOLLOW_UP_LABEL } from '../../config/facts'
 
 const SECONDARY = [
   { label: 'How it works', to: '/how-it-works' },
   { label: 'Contact the clinic', to: '/contact' },
-  { label: 'Already a patient? Arrange a follow-up', to: '/book?type=follow-up' },
+  { label: `Already a patient? ${FOLLOW_UP_LABEL}`, to: '/book?type=follow-up' },
+  { label: 'Patient information', to: '/patient-information' },
 ]
 
 /** Accessible slide-over menu: focus is trapped while open and returned to the trigger on close. */

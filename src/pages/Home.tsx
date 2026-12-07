@@ -60,30 +60,42 @@ export default function Home() {
               </p>
             </div>
             <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
+              <BookingButton id="primary-cta" />
               <Link
-                id="primary-cta"
-                to="/menopause-consultation"
-                className="btn-navy"
-              >
-                See appointments and fees
-              </Link>
-              <Link
-                to="/menopause-assessment"
+                to="/fees"
                 className="text-link inline-flex min-h-[44px] items-center"
               >
-                Get a free symptom report
+                See fees and what’s included
               </Link>
             </div>
-            <p className="mt-4 text-base text-ink-muted">
+            <AfterTapNote className="mt-4 max-w-[38rem]" />
+            <p className="mt-3 text-base text-ink-muted">
+              Not ready to book?{' '}
+              <Link to="/menopause-assessment" className="text-link font-medium">
+                Get a free symptom report
+              </Link>
+            </p>
+            <p className="mt-1 text-base text-ink-muted">
               Already a patient?{' '}
               <Link to="/book?type=follow-up" className="text-link font-medium">
-                Arrange a follow-up
+                Book a follow-up
               </Link>
             </p>
           </div>
           <div className="lg:pt-2">
             <ClinicianFigure priority />
           </div>
+        </div>
+      </section>
+
+      {/* E. Appointments and fees */}
+      <section
+        aria-labelledby="fees-title"
+        className="container-site py-14 lg:py-20"
+      >
+        <SectionHeading id="fees-title" title="Appointments and fees" />
+        <div className="mt-8">
+          <Appointments />
         </div>
       </section>
 
@@ -155,22 +167,6 @@ export default function Home() {
         </section>
       )}
 
-      {/* D. Free report */}
-      <div className="container-site py-6">
-        <ReportPanel />
-      </div>
-
-      {/* E. Appointments and fees */}
-      <section
-        aria-labelledby="fees-title"
-        className="container-site py-14 lg:py-20"
-      >
-        <SectionHeading id="fees-title" title="Appointments and fees" />
-        <div className="mt-8">
-          <Appointments />
-        </div>
-      </section>
-
       {/* F. What happens next */}
       <section
         aria-labelledby="next-title"
@@ -188,6 +184,11 @@ export default function Home() {
           </p>
         </div>
       </section>
+
+      {/* D. Free report: a secondary, optional route */}
+      <div className="container-site py-6">
+        <ReportPanel />
+      </div>
 
       {/* G. Reassurance and close. Feedback block omitted: no authorised patient feedback yet. */}
       {hasVisibleFaqs() && (

@@ -26,7 +26,7 @@ export default function HowItWorks() {
   return (
     <div className="container-site py-10 sm:py-14">
       <PageIntro eyebrow="How it works" title="How appointments work">
-        <p>Three stages, from first request to your plan. Open any section below for the detail.</p>
+        <p>Three stages, from booking to your plan. Open any section below for the detail.</p>
       </PageIntro>
 
       <section aria-labelledby="stages" className="mt-10">
@@ -45,6 +45,15 @@ export default function HowItWorks() {
                 link. Nothing is reserved until you choose a time from that link.
               </p>
               <p className="mt-2"><FactText fact={A.unsuitableOutcome} /></p>
+            </Item>
+          )}
+          {BOOKING_MODE === 'direct' && (
+            <Item title="Booking online">
+              <p>
+                Choose a date and time in our online booking system, which shows live availability and the fee before you
+                confirm. New patients first confirm a few points to check the service is right for them. If you can’t find a
+                time that suits you, <Link to="/book?via=request" className="text-link">send us a request</Link>.
+              </p>
             </Item>
           )}
           <Item title="Timing">

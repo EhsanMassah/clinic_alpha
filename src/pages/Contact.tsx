@@ -5,7 +5,7 @@ import { FactText, IS_PREVIEW, canShow, isVerified } from '../config/facts'
 import { routeMeta, usePageMetadata } from '../hooks/usePageMetadata'
 import ContactForm from '../components/ContactForm'
 import { PageIntro } from '../components/site/Blocks'
-import { BOOKING_LABEL } from '../config/facts'
+import { BOOKING_LABEL, BOOKING_MODE, FOLLOW_UP_LABEL } from '../config/facts'
 import { MESSAGES_NOT_MONITORED_FOR_URGENT, URGENT_SHORT } from '../content/safety'
 
 export default function Contact() {
@@ -22,10 +22,14 @@ export default function Contact() {
       <div className="mt-10 grid gap-6 md:grid-cols-2">
         <section aria-labelledby="appt-help" className="sheen-panel p-6 sm:p-8">
           <h2 id="appt-help" className="font-display text-2xl text-navy">Appointments</h2>
-          <p className="mt-2 text-[1.0625rem]">To arrange a first consultation or a follow-up, send a short request.</p>
+          <p className="mt-2 text-[1.0625rem]">
+            {BOOKING_MODE === 'direct'
+              ? 'Book a first consultation or a follow-up online. You’ll see the fees and live availability before you confirm.'
+              : 'To arrange a first consultation or a follow-up, send a short request.'}
+          </p>
           <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <Link to="/book" className="btn-navy">{BOOKING_LABEL}</Link>
-            <Link to="/book?type=follow-up" className="btn-outline">Arrange a follow-up</Link>
+            <Link to="/book?type=follow-up" className="btn-outline">{FOLLOW_UP_LABEL}</Link>
           </div>
         </section>
         <section aria-labelledby="direct" className="glass-card p-6 sm:p-8">
@@ -43,7 +47,7 @@ export default function Contact() {
             )}
             {showWhatsapp && (
               <div>
-                <dt className="font-semibold">WhatsApp (administrative only)</dt>
+                <dt className="font-semibold">WhatsApp (an additional route for practical questions)</dt>
                 <dd>
                   <FactText fact={p.whatsapp} format={(n) => (
                     <a className="text-link" href={`https://wa.me/${n}`} target="_blank" rel="noopener noreferrer">
