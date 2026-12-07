@@ -16,6 +16,9 @@ import {
 import { USING_TEST_ADAPTER, newRequestId, submitBookingRequest, type SubmitResult } from '../booking/adapter'
 import { getCampaignCode } from '../privacy/urlHygiene'
 import { MESSAGES_NOT_MONITORED_FOR_URGENT, URGENT_SHORT } from '../content/safety'
+import { useBookingEngine } from '../booking/engine'
+
+const NativeBooking = React.lazy(() => import('../booking/NativeBooking'))
 
 type Form = Omit<BookingRequest, 'requestId' | 'campaignCode'>
 
@@ -162,12 +165,67 @@ function DirectBooking({ isFollowUp, fromReport }: { isFollowUp: boolean; fromRe
   )
 }
 
+/**
+ * Native booking (BOOKING_ENGINE=native, or pilot with ?via=pilot): choose a time on this site.
+ * The server re-checks everything and refuses native bookings when the engine is off.
+ */
+function NativeRoute({ isFollowUp, fromReport }: { isFollowUp: boolean; fromReport: boolean }) {
+  const unavailable = () => (
+    <div className="mt-8 glass-card p-6 sm:p-8 text-[1.0625rem]">
+      <h2 className="font-display text-2xl text-navy">No online times available right now</h2>
+      <p className="mt-2">
+        <Link to={`/book?via=request${isFollowUp ? '&type=follow-up' : ''}`} className="text-link">Send us a request</Link> with the times you’re
+        usually free and we’ll get back to you.
+      </p>
+      <AlternativeContact />
+    </div>
+  )
+  return (
+    <div className="mt-2 grid gap-10 lg:grid-cols-[1.3fr_0.7fr]">
+      <React.Suspense fallback={<p role="status" className="mt-8">Loading available times…</p>}>
+        <NativeBooking initialType={isFollowUp ? 'follow-up' : 'new'} fromReport={fromReport} onUnavailable={unavailable} />
+      </React.Suspense>
+      <aside className="space-y-5 text-[1.0625rem] lg:mt-6">
+        <WhatsAppRoute />
+        <div className="glass-card p-6 text-base">
+          <p className="font-semibold">Can’t find a time that suits you?</p>
+          <p className="mt-1">
+            <Link to={`/book?via=request${isFollowUp ? '&type=follow-up' : ''}`} className="text-link">Send us a request</Link> with the times you’re
+            usually free and we’ll get back to you.
+          </p>
+        </div>
+        <div className="glass-card p-6 text-base">
+          <p className="font-semibold">Fees and terms</p>
+          <p className="mt-1">
+            <FactText fact={CLINIC.appointments.paymentTiming} />{' '}
+            <Link to="/fees" className="text-link">Fees</Link> · <Link to="/booking-terms" className="text-link">Booking terms</Link>
+          </p>
+        </div>
+        <div className="glass-card p-6 text-base">
+          <p className="font-semibold">Your information</p>
+          <p className="mt-1">
+            Your booking is kept in Clinic Alpha’s own booking system so we can arrange your appointment.{' '}
+            <Link to="/privacy" className="text-link">Privacy notice</Link> · <Link to="/patient-information" className="text-link">Patient information</Link>
+          </p>
+        </div>
+        <div className="glass-card p-6 text-base">
+          <p className="font-semibold">Need urgent help?</p>
+          <p className="mt-1">{URGENT_SHORT}</p>
+        </div>
+      </aside>
+    </div>
+  )
+}
+
 export default function Book() {
   usePageMetadata(routeMeta('/book'))
   const [params] = useSearchParams()
+  const engine = useBookingEngine()
   const initialType = params.get('type') === 'follow-up' ? 'follow-up' : 'new'
+  const viaRequest = params.get('via') === 'request'
+  const useNative = !viaRequest && (engine === 'native' || (engine === 'pilot' && params.get('via') === 'pilot'))
   /** Direct mode offers the request form only as a fallback for people who can't find a time. */
-  const useScheduler = BOOKING_MODE === 'direct' && params.get('via') !== 'request'
+  const useScheduler = !useNative && BOOKING_MODE === 'direct' && !viaRequest
   const fromReport = params.get('from') === 'report'
   const [form, setForm] = useState<Form>({ ...EMPTY, type: initialType })
   const [errors, setErrors] = useState<FieldErrors>({})
@@ -204,7 +262,7 @@ export default function Book() {
   }
 
   const isFollowUp = form.type === 'follow-up'
-  const heading = useScheduler
+  const heading = useScheduler || useNative
     ? isFollowUp ? 'Book a follow-up' : 'Book an appointment'
     : isFollowUp ? 'Arrange a follow-up' : 'Request an appointment'
 
@@ -269,7 +327,7 @@ export default function Book() {
             First consultation <OfferLine />
           </p>
         )}
-        {useScheduler && (
+        {(useScheduler || useNative) && (
           <p className="mt-3 text-lg">
             {isFollowUp ? (
               <>For people who have already had a first consultation. </>
@@ -282,7 +340,11 @@ export default function Book() {
         )}
       </div>
 
-      {useScheduler ? (
+      {useNative ? (
+        <NativeRoute key={form.type} isFollowUp={isFollowUp} fromReport={fromReport} />
+      ) : !viaRequest && engine === null ? (
+        <p role="status" className="mt-8">Loading…</p>
+      ) : useScheduler ? (
         <DirectBooking key={form.type} isFollowUp={isFollowUp} fromReport={fromReport} />
       ) : (
         <div className="mt-8 grid gap-10 lg:grid-cols-[1.2fr_0.8fr]">

@@ -153,7 +153,7 @@ export function TopicList() {
 }
 
 /** Routes where a task is in progress and has its own next step, so the bar would compete with it. */
-const NO_STICKY_ROUTES = ['/book', '/menopause-assessment']
+const NO_STICKY_ROUTES = ['/book', '/book/manage', '/menopause-assessment']
 
 /**
  * Persistent appointment button for phones and tablets, on every page except booking itself and

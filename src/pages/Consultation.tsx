@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { CLINIC } from '../config/clinic';
+import { CLINIC } from '../config/clinic'
+import { useAvailableThisWeek } from '../booking/engine';
 import { FOLLOW_UP_LABEL, FactText, PreviewNote, canShow, factValue } from '../config/facts';
 import { routeMeta, usePageMetadata } from '../hooks/usePageMetadata';
 import { useStructuredData } from '../hooks/useStructuredData';
@@ -45,6 +46,7 @@ function Detail({
 }
 
 export default function Consultation() {
+  const availableThisWeek = useAvailableThisWeek()
   usePageMetadata(routeMeta('/menopause-consultation'));
   useStructuredData(approvedFaqJson(), 'ld-faq');
 
@@ -81,7 +83,7 @@ export default function Consultation() {
                 <RegistrationLink />
               </p>
             )}
-            {factValue(CLINIC.booking.availabilityMessage) && (
+            {factValue(CLINIC.booking.availabilityMessage) && availableThisWeek && (
               <p className="mt-5 inline-flex items-center gap-2.5 rounded-full border border-navy/15 bg-white/85 px-4 py-2 text-[1.0625rem] font-semibold text-navy">
                 <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#2f7d4f]" />
                 <FactText fact={CLINIC.booking.availabilityMessage} />

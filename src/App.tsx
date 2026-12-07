@@ -15,6 +15,7 @@ const About = lazy(() => import('./pages/About'))
 const HowItWorks = lazy(() => import('./pages/HowItWorks'))
 const Contact = lazy(() => import('./pages/Contact'))
 const Book = lazy(() => import('./pages/Book'))
+const ManageBooking = lazy(() => import('./pages/ManageBooking'))
 const Articles = lazy(() => import('./pages/Articles'))
 const ArticleDetail = lazy(() => import('./pages/ArticleDetail'))
 const MenopauseAssessment = lazy(() => import('./pages/MenopauseAssessment'))
@@ -66,6 +67,7 @@ export default function App() {
             <Route path="/how-it-works" element={<HowItWorks />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/book" element={<Book />} />
+            <Route path="/book/manage" element={<ManageBooking />} />
             <Route path="/menopause-assessment" element={<MenopauseAssessment />} />
             <Route path="/articles" element={<Articles />} />
             <Route path="/articles/:slug" element={<ArticleDetail />} />

@@ -494,6 +494,15 @@ export const CLINIC = {
       fallback: 'Bracketed note in the privacy notice; release blocked',
       blocks: ['consultation-ads'],
     }),
+    /** Used only when native booking (BOOKING_ENGINE=native) replaces Pabau. */
+    nativeBookingRecords: missing<string>({
+      essential: false,
+      label: 'Online booking records: hosting and retention',
+      ask: 'Bookings made on clinicalpha.co.uk are stored in Clinic Alpha’s own database. Which provider and region host it (proposal: London), is the data processing agreement accepted, and how long are booking records kept after the appointment (and for unsuccessful or cancelled bookings)?',
+      usedIn: 'Privacy notice and patient information, in native booking mode',
+      fallback: 'Marked gap in preview; must be confirmed before native booking goes live',
+      blocks: ['consultation-ads'],
+    }),
     clinicalRecords: missing<string>({
       essential: true,
       label: 'Clinical records: where they are kept and for how long',

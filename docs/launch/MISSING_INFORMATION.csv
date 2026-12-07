@@ -22,11 +22,12 @@
 21,2 - Needed before ads,Clinical approval,Medical-device software review,Has the questionnaire's intended purpose been reviewed for medical-device software classification?,,Not reviewed yet
 22,2 - Needed before ads,Free symptom report,Report email provider settings,"Confirm the Resend sending domain, how long sent reports are kept, and the transfer basis. Send one real test report to a staff inbox.",,
 23,2 - Needed before ads,Privacy and policies,Old marketing email list,"The previous site may have collected marketing opt-ins in Redis (report_leads). Delete it, or keep it with a working unsubscribe?",,
-24,3 - Nice to have,Clinician,Relevant training and memberships,"Relevant menopause training, with dates. Memberships stated exactly as the body allows.",British Menopause Society (BMS) menopause specialist certificate,
-25,3 - Nice to have,Clinician,Two or three first-person sentences,What would the clinician like a new patient to know about the first conversation?,,
-26,3 - Nice to have,Clinician,Licensed portrait photograph,"A real, recent photo of the clinician with written permission for web and advertising use.",,
-27,3 - Nice to have,Appointments and fees,Three-month programme,Is a programme still offered? Is it optional? Price and terms?,,An optional programme is offered (price and terms not given yet)
-28,3 - Nice to have,Frequently asked questions,FAQ: existing care,Approve an answer.,,
-29,3 - Nice to have,Frequently asked questions,FAQ: continuity,Approve this answer (written from the continuity answer).,The same clinician you saw at your first consultation.,
-30,3 - Nice to have,Frequently asked questions,FAQ: rescheduling,Approve this answer (written from the cancellation terms).,Yes. Give at least 24 hours’ notice to reschedule or cancel for a full refund. Missed appointments are not refunded.,
-31,3 - Nice to have,Articles,Held articles,"Approve, rewrite or retire the three held articles; give a real author and clinical reviewer for each.",,
+24,2 - Needed before ads,Privacy and policies,Online booking records: hosting and retention,"Bookings made on clinicalpha.co.uk are stored in Clinic Alpha’s own database. Which provider and region host it (proposal: London), is the data processing agreement accepted, and how long are booking records kept after the appointment (and for unsuccessful or cancelled bookings)?",,
+25,3 - Nice to have,Clinician,Relevant training and memberships,"Relevant menopause training, with dates. Memberships stated exactly as the body allows.",British Menopause Society (BMS) menopause specialist certificate,
+26,3 - Nice to have,Clinician,Two or three first-person sentences,What would the clinician like a new patient to know about the first conversation?,,
+27,3 - Nice to have,Clinician,Licensed portrait photograph,"A real, recent photo of the clinician with written permission for web and advertising use.",,
+28,3 - Nice to have,Appointments and fees,Three-month programme,Is a programme still offered? Is it optional? Price and terms?,,An optional programme is offered (price and terms not given yet)
+29,3 - Nice to have,Frequently asked questions,FAQ: existing care,Approve an answer.,,
+30,3 - Nice to have,Frequently asked questions,FAQ: continuity,Approve this answer (written from the continuity answer).,The same clinician you saw at your first consultation.,
+31,3 - Nice to have,Frequently asked questions,FAQ: rescheduling,Approve this answer (written from the cancellation terms).,Yes. Give at least 24 hours’ notice to reschedule or cancel for a full refund. Missed appointments are not refunded.,
+32,3 - Nice to have,Articles,Held articles,"Approve, rewrite or retire the three held articles; give a real author and clinical reviewer for each.",,
