@@ -22,7 +22,7 @@
                          └──────────────── api/platform.js ◄──────  embedded checkout
 ```
 
-- **Pabau stays live** while `BOOKING_ENGINE=legacy` (the default). Native patient endpoints refuse every call in legacy mode, and in pilot mode they refuse anyone not on the tester list.
+- **Online booking is switched by `BOOKING_ENGINE`** (`native`, `pilot` or `off`; `off` is the default and `/book` then shows the request form). Booking endpoints refuse every call when it is off, and in pilot mode they refuse anyone not on the tester list.
 - **`SITE_MODE`** (content marks and indexing) is independent. A booking release never changes indexing.
 - **Jobs.** Nothing relies on in-memory timers or work after a response. Jobs are rows in `scheduled_jobs` and `notification_outbox`, claimed with a lease (`for update skip locked`). The dispatcher runs from Vercel Cron, an authenticated endpoint. Cron frequency depends on the Vercel plan (decision D2).
 
@@ -75,7 +75,7 @@ Errors always use the shape `{ "error": { "code", "message", "details?" }, "corr
 
 | Method and path | Who | Request → response | Errors |
 |---|---|---|---|
-| `GET /api/v1/booking/config` | Anyone | → `{ engine: "legacy" \| "pilot" \| "native" }` | none |
+| `GET /api/v1/booking/config` | Anyone | → `{ engine: "off" \| "pilot" \| "native" }` | none |
 | `POST /api/staff/auth/sign-in/email` | Anyone | `{ email, password }` → session cookie, or `{ twoFactorRedirect: true }` | 401 (same message whether or not the account exists), 429 after 10 tries in 15 min |
 | `POST /api/staff/auth/two-factor/verify-totp` | Mid sign-in | `{ code }` → session cookie | 401, 429 |
 | `POST /api/staff/auth/two-factor/verify-backup-code` | Mid sign-in | `{ code }` → session | 401, 429 |

@@ -36425,8 +36425,8 @@ var pgCode = (error3) => error3 && typeof error3 === "object" && "code" in error
 
 // server/platform/config.ts
 function bookingEngine() {
-  const value = (process.env.BOOKING_ENGINE || "legacy").trim();
-  return value === "pilot" || value === "native" ? value : "legacy";
+  const value = (process.env.BOOKING_ENGINE || "off").trim();
+  return value === "pilot" || value === "native" ? value : "off";
 }
 function pilotTesters() {
   return new Set(
@@ -57143,56 +57143,30 @@ var CLINIC = {
     })
   },
   booking: {
-    mode: verified("direct", "Owner instruction, 7 Dec 2026: book online through the Pabau scheduler", {
+    mode: verified("direct", "Owner instruction, 7 Dec 2026: patients book online on clinicalpha.co.uk", {
       essential: true,
       label: "Booking mode",
-      ask: "Is a suitability check required before booking (request mode), or can people book directly in an approved scheduler?",
+      ask: "Can people book a time online themselves (direct), or must they send a request first (request mode)?",
       usedIn: "Every appointment button label and the /book page",
       fallback: "Request mode",
       blocks: ["consultation-ads"]
     }),
-    /**
-     * Pabau online booking for the menopause category. Tracking and consent parameters from the
-     * copied link (_gl, consent_state) are deliberately left out: the clinic must not pre-grant
-     * cookie consent or pass analytics identifiers on a patient's behalf.
-     */
-    schedulerUrl: verified(
-      "https://booking.pabau.com/the-surrey-park-clinic/online-bookings/f0af1253-3b14-400a-8b98-44e3ef8b6f7b/service?category=129972",
-      "Owner instruction, 7 Dec 2026",
-      {
-        essential: false,
-        label: "Approved scheduler link (direct mode only)",
-        ask: "URL of the approved scheduler appointment type, if direct booking is allowed.",
-        usedIn: "/book in direct mode",
-        fallback: "Request form",
-        blocks: []
-      }
-    ),
-    schedulerName: verified("Pabau", "Booking link supplied by the owner, 7 Dec 2026", {
-      essential: false,
-      label: "Booking system name",
-      ask: "n/a",
-      usedIn: "Booking page, privacy notice, patient information",
-      fallback: "n/a",
-      blocks: []
-    }),
     eligibility: verified(["are 18 or over", "live in the UK or the UAE", "can join a video call from somewhere private", "don\u2019t need urgent or emergency care"], "Owner answers sheet, 7 Dec 2026 (age and countries); the last two points restate the online format and urgent-care signposting", {
       essential: true,
       label: "Eligibility checks before booking",
-      ask: "Confirm who can book online (age, where they live, anything that means they should not book, e.g. pregnancy or symptoms that need urgent care). Does the Pabau booking form ask its own screening questions?",
+      ask: "Confirm who can book online (age, where they live, anything that means they should not book, e.g. pregnancy or symptoms that need urgent care).",
       usedIn: "/book (stated beside the booking button; nothing to tick), patient information",
       fallback: "Preview shows these drafts; release blocked",
       blocks: ["consultation-ads"]
     }),
     /**
      * Availability line on the consultation page. The owner asked for it on 7 Dec 2026.
-     * It must stay true: set status to 'missing' (or value to null) whenever the scheduler has no
-     * appointments in the current week.
+     * It is shown only when the online calendar really has free times between today and Sunday.
      */
     availabilityMessage: verified("Appointments available this week. Don\u2019t wait to get started.", "Owner instruction, 7 Dec 2026", {
       essential: false,
       label: "Availability message",
-      ask: "Is it still true that the scheduler shows appointments this week?",
+      ask: "Keep showing this message when there are free times this week?",
       usedIn: "Consultation page, next to the booking button",
       fallback: "Hidden",
       blocks: []
@@ -57256,21 +57230,12 @@ var CLINIC = {
       fallback: "Notice says replies are not monitored for clinical issues; release blocked",
       blocks: ["report-ads"]
     }),
-    bookingSystemPrivacy: missing({
+    bookingRecords: missing({
       essential: true,
-      label: "Who controls the data people enter in the booking system",
-      ask: 'The booking link is on the Pabau account of "The Surrey Park Clinic". Who is the controller of the booking data (Clinic Alpha or The Surrey Park Clinic), is a data processing agreement in place with Pabau, and how long are booking records kept?',
-      usedIn: "Privacy notice, patient information, booking page",
-      fallback: "Bracketed note in the privacy notice; release blocked",
-      blocks: ["consultation-ads"]
-    }),
-    /** Used only when native booking (BOOKING_ENGINE=native) replaces Pabau. */
-    nativeBookingRecords: missing({
-      essential: false,
-      label: "Online booking records: hosting and retention",
-      ask: "Bookings made on clinicalpha.co.uk are stored in Clinic Alpha\u2019s own database. Which provider and region host it (proposal: London), is the data processing agreement accepted, and how long are booking records kept after the appointment (and for unsuccessful or cancelled bookings)?",
-      usedIn: "Privacy notice and patient information, in native booking mode",
-      fallback: "Marked gap in preview; must be confirmed before native booking goes live",
+      label: "Online booking records: retention",
+      ask: "Bookings made on clinicalpha.co.uk are stored in Clinic Alpha\u2019s own database (Neon, London region). Is Neon\u2019s data processing agreement accepted, and how long are booking records kept after the appointment, and for cancelled bookings?",
+      usedIn: "Privacy notice, patient information",
+      fallback: "Marked gap in preview; release blocked",
       blocks: ["consultation-ads"]
     }),
     clinicalRecords: missing({

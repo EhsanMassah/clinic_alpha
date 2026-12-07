@@ -73,9 +73,9 @@ function Today({ me }: { me: Me }) {
     v1<typeof counts>('GET', 'staff/overview').then((r) => r.ok && setCounts(r.data))
   }, [])
   const engineText: Record<string, string> = {
-    legacy: 'Patients book through Pabau. Online booking on this site is switched off.',
-    pilot: 'Pilot: only approved testers can book on this site (at /book?via=pilot). Pabau stays live.',
-    native: 'Patients book on this site.',
+    off: 'Online booking is switched off. Patients can send a request at /book.',
+    pilot: 'Pilot: only approved testers can book online (at /book?via=pilot). Everyone else sends a request.',
+    native: 'Patients book online on this site.',
   }
   const tiles = counts
     ? [

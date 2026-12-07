@@ -13,8 +13,6 @@ test('every appointment button on public pages leads to /book', async ({ page })
   }
 })
 
-const SCHEDULER = /^https:\/\/booking\.pabau\.com\/the-surrey-park-clinic\/online-bookings\/[0-9a-f-]+\/service\?category=\d+$/
-
 test('mobile: a Book appointment button stays on screen on public pages', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'mobile-390', 'phones only')
   for (const route of ['/', '/menopause-consultation', '/fees', '/contact', '/privacy']) {
@@ -28,29 +26,31 @@ test('mobile: a Book appointment button stays on screen on public pages', async 
   await expect(page.locator('div.fixed.bottom-0')).toHaveCount(0)
 })
 
-test('direct booking: one click to the scheduler, without tracking parameters', async ({ page }) => {
+test('with online booking off, /book shows the request form and links to no other booking site', async ({ page }) => {
   for (const path of ['/book', '/book?type=follow-up']) {
     await page.goto(path)
-    await expect(page.locator('input[type=checkbox]')).toHaveCount(0)
-    const link = page.locator('#scheduler-link')
-    await expect(link).toBeInViewport()
-    const href = await link.getAttribute('href')
-    expect(href).toMatch(SCHEDULER)
-    expect(href).not.toMatch(/_gl=|consent_state|_ga|gclid/)
+    await expect(page.getByRole('button', { name: 'Send request' })).toBeVisible()
+    const external = await page.locator('main a[href^="http"]').evaluateAll((els) => els.map((e) => e.getAttribute('href')))
+    expect(external.filter((h) => !/wa\.me|nhs\.uk|samaritans|ico\.org\.uk|pharmacyregulation/.test(h ?? ''))).toEqual([])
   }
-  await page.goto('/book')
-  await expect(page.getByRole('heading', { name: 'Fees' })).toBeVisible()
-  await expect(page.getByText(/Online booking is for people who/)).toBeVisible()
 })
 
-test('booking from the report reminds people to bring it', async ({ page }) => {
+test('booking from the report reminds people to bring it', async ({ page, request }) => {
+  await resetMocks(request, { engine: 'native' })
   await page.goto('/book?from=report')
+  await page.getByRole('button', { pressed: false, name: /^\d\d:\d\d$/ }).first().click()
   await expect(page.getByText('Bring your symptom report.')).toBeVisible()
+  await resetMocks(request)
 })
 
-test('consultation page shows the availability message', async ({ page }) => {
+test('the availability message appears only when online booking has free times', async ({ page, request }) => {
+  await page.goto('/menopause-consultation')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(page.getByText('Appointments available this week. Don’t wait to get started.')).toHaveCount(0)
+  await resetMocks(request, { engine: 'native' })
   await page.goto('/menopause-consultation')
   await expect(page.getByText('Appointments available this week. Don’t wait to get started.')).toBeVisible()
+  await resetMocks(request)
 })
 
 async function fillRequest(page: import('@playwright/test').Page, email = 'testy@example.test') {

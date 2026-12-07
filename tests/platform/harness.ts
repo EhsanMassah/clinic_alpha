@@ -72,7 +72,7 @@ export async function startPlatform(): Promise<Platform> {
     RESEND_API_KEY: 'test-key',
     RESEND_API_URL: `http://127.0.0.1:${resendPort}`,
     BOOKING_INBOX: 'clinic@inbox.test',
-    BOOKING_ENGINE: 'legacy',
+    BOOKING_ENGINE: 'off',
     CRON_SECRET: 'test-cron-secret-0123456789abcdef',
   })
   const { handler } = await import('../../server/platform/app')

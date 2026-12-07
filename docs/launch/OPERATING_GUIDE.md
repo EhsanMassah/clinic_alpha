@@ -9,8 +9,8 @@ For the person who looks after the website. Every public fact lives in `src/conf
 4. Update any live ads that mention the old price **before** releasing the change.
 
 ## Availability and booking mode
-- **Request mode** (default): requests arrive in `BOOKING_INBOX`. Reply within the response time stated in `booking.responseTime`. If you are away, change that response time or switch `booking.mode` and redeploy. Never leave a promise you cannot meet.
-- **Direct mode**: set `booking.mode` to `'direct'` and `booking.schedulerUrl` to the approved scheduler appointment-type URL, both verified. Availability is managed only in the scheduler. The site never shows times itself.
+- **Online booking** (live): patients choose a time on `/book`. Set working hours, rules and days off in `/admin` → Availability, and confirm each booking there after the suitability check and payment link. To close online booking, set `BOOKING_ENGINE=off` in Vercel and redeploy; see [../platform/BOOKING_SWITCH.md](../platform/BOOKING_SWITCH.md).
+- **Requests**: when online booking is closed, or a patient can't find a time (`/book?via=request`), requests arrive in `BOOKING_INBOX`. Reply within the response time stated in `booking.responseTime`. If you are away, change that response time or add days off in `/admin`. Never leave a promise you cannot meet.
 - **Inbox down or unmonitored:** remove `BOOKING_INBOX` in Vercel and redeploy. `/book` then shows "Online requests are unavailable right now" with the contact alternatives. Pause consultation ads.
 - **Contact enquiries** are emailed to `CONTACT_INBOX` (or `BOOKING_INBOX`) and also kept in the Redis list `contact_submissions`. Clear that list according to the retention period you choose.
 

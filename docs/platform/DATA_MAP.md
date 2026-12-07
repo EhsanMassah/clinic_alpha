@@ -15,7 +15,7 @@ This is the personal data the platform holds. It extends [../launch/DATA_FLOW_AN
 | Staff password-link emails | Account setup | Resend (processor) and the staff member's inbox | Recipient | Resend's retention setting (unverified) | Resend dashboard |
 | Services, prices, policy versions, synthetic practitioner | Catalogue | PostgreSQL | Staff | Kept as history | Not personal data |
 
-## Built now (scheduling): used only when native booking is switched on
+## Built now (scheduling): online booking, live since 7 Dec 2026
 
 | Data | Purpose | Where | Who can see it | Retention now | Deletion path |
 |---|---|---|---|---|---|
@@ -50,7 +50,7 @@ Not collected through the platform: symptom narratives, clinical documents, heal
 | Supplier | Role | Region | Agreement |
 |---|---|---|---|
 | Vercel | Hosting and functions | Function region not yet pinned (should be London, `lhr1`) | To confirm |
-| Database provider (D1) | Ledger | Proposal: London | To confirm |
+| Neon (D1) | Booking and staff database | London (eu-west-2) | Accept the data processing agreement |
 | Resend | Email | To confirm | To confirm |
 | Upstash | Rate limits, contact list | To confirm | To confirm |
 | Stripe (Milestone D) | Payments | UK/EU entity | To confirm, with merchant eligibility |

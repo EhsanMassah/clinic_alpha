@@ -3,18 +3,19 @@
  * Read from environment variables only. Never log values from here.
  */
 
-export type BookingEngine = 'legacy' | 'pilot' | 'native'
+export type BookingEngine = 'off' | 'pilot' | 'native'
 
 /**
- * Server-enforced booking mode.
- * - legacy: patients book through Pabau (the live route). Native patient endpoints refuse all calls.
- * - pilot:  native endpoints accept only approved testers (PILOT_TESTER_EMAILS). Pabau stays live.
- * - native: native booking is open to everyone. Requires owner approval for cutover.
+ * Server-enforced online booking switch (BOOKING_ENGINE).
+ * - off:    online booking is closed; /book shows the request form. Booking endpoints refuse all calls.
+ *           ("legacy", the old name, means the same.)
+ * - pilot:  only approved testers (PILOT_TESTER_EMAILS) can book, at /book?via=pilot.
+ * - native: online booking is open to everyone.
  * Independent of SITE_MODE, which only controls content marks and indexing.
  */
 export function bookingEngine(): BookingEngine {
-  const value = (process.env.BOOKING_ENGINE || 'legacy').trim()
-  return value === 'pilot' || value === 'native' ? value : 'legacy'
+  const value = (process.env.BOOKING_ENGINE || 'off').trim()
+  return value === 'pilot' || value === 'native' ? value : 'off'
 }
 
 /** Lower-cased email addresses allowed to use native booking in pilot mode. */

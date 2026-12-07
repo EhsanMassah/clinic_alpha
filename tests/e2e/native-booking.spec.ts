@@ -10,7 +10,6 @@ test('native booking: choose a time, book, then cancel from the emailed link', a
   const email = `native-${testInfo.project.name}-${Date.now()}@example.test`
   await page.goto('/book')
   await expect(page.getByRole('heading', { name: 'Book an appointment', level: 1 })).toBeVisible()
-  await expect(page.locator('#scheduler-link')).toHaveCount(0) // Pabau is not offered in native mode
   await expect(page.getByRole('heading', { name: 'Choose a day' })).toBeVisible()
   await expect(page.getByText(/Times are UK time \(UTC[+−]\d\)/)).toBeVisible()
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
@@ -68,10 +67,10 @@ test('native booking: choose a time, book, then cancel from the emailed link', a
   await expect(page.getByRole('heading', { name: 'This link doesn’t work' })).toBeVisible()
 })
 
-test('legacy mode keeps Pabau and refuses native bookings', async ({ page, request, baseURL }) => {
+test('with online booking off, /book shows the request form and the API refuses bookings', async ({ page, request, baseURL }) => {
   await resetMocks(request)
   await page.goto('/book')
-  await expect(page.locator('#scheduler-link')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Request an appointment', level: 1 })).toBeVisible()
   const res = await request.post('/api/v1/appointments', {
     headers: { Origin: baseURL! },
     data: { idempotencyKey: 'legacy-key-123456', type: 'new', date: '2030-01-01', time: '10:00', name: 'X', email: 'x@example.test', phone: '07700 900123' },
@@ -79,10 +78,10 @@ test('legacy mode keeps Pabau and refuses native bookings', async ({ page, reque
   expect(res.status()).toBe(404)
 })
 
-test('pilot mode: Pabau for everyone, native booking only at /book?via=pilot', async ({ page, request }) => {
+test('pilot mode: request form for everyone, online booking only at /book?via=pilot', async ({ page, request }) => {
   await resetMocks(request, { engine: 'pilot' })
   await page.goto('/book')
-  await expect(page.locator('#scheduler-link')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Request an appointment', level: 1 })).toBeVisible()
   await page.goto('/book?via=pilot')
   await expect(page.getByRole('heading', { name: 'Choose a day' })).toBeVisible()
 })

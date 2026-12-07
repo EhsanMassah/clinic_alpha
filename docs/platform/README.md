@@ -1,6 +1,6 @@
 # Clinic Alpha platform
 
-This is Clinic Alpha's own booking, payments and practice-management system. It is being built in milestones. Pabau stays the live booking route until the owner approves the switch.
+This is Clinic Alpha's own booking, payments and practice-management system. It is being built in milestones. Online booking on clinicalpha.co.uk has been live since 7 December 2026.
 
 | Document | What it covers |
 |---|---|
@@ -11,13 +11,13 @@ This is Clinic Alpha's own booking, payments and practice-management system. It 
 | [THREAT_MODEL.md](THREAT_MODEL.md) | What could go wrong and how it is prevented |
 | [DATA_MAP.md](DATA_MAP.md) | Every personal-data field: purpose, location, access, retention, deletion |
 | [ENVIRONMENTS.md](ENVIRONMENTS.md) | Local, staging and production setup, environment variables, costs |
-| [CUTOVER.md](CUTOVER.md) | Switching `/book` from Pabau to the clinic's own booking: pilot, switch-over, rollback |
+| [BOOKING_SWITCH.md](BOOKING_SWITCH.md) | Turning online booking on or off, pilot mode, smoke test and rollback |
 
 ## Repository map
 
 | Path | What it is |
 |---|---|
-| `src/pages`, `src/components` | Public website (React, Vite, Tailwind). `/book` links to Pabau unless `BOOKING_ENGINE` turns on native booking. |
+| `src/pages`, `src/components` | Public website (React, Vite, Tailwind). `/book` offers online booking when `BOOKING_ENGINE` allows it, otherwise the request form. |
 | `src/booking/NativeBooking.tsx`, `src/pages/ManageBooking.tsx`, `src/booking/engine.ts` | Native booking flow, the manage/cancel page, and the client for the booking switch and API. |
 | `server/platform/booking/` | Booking rules (`appointments.ts`), schedule reading (`schedule-store.ts`), outbox (`outbox.ts`), email templates (`templates.ts`), engine gate. |
 | `src/config/clinic.ts` | Every public fact (prices, durations, policies) with verified/draft/missing status. Seeds the service catalogue. |

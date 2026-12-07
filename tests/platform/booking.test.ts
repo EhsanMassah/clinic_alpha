@@ -36,8 +36,10 @@ beforeEach(() => {
 })
 
 describe('booking switch (server-enforced)', () => {
-  it('legacy mode refuses native booking even through the API', async () => {
+  it('off refuses bookings even through the API; the old value "legacy" means off too', async () => {
     process.env.BOOKING_ENGINE = 'legacy'
+    expect((await patient.get('/api/v1/booking/config')).json).toEqual({ engine: 'off' })
+    process.env.BOOKING_ENGINE = 'off'
     expect((await patient.get('/api/v1/availability')).status).toBe(404)
     expect((await book(patient, {})).status).toBe(404)
   })

@@ -4,7 +4,7 @@
 |---|---|---|---|
 | Purpose | Development and automated tests | Owner walkthroughs and pilot rehearsal, synthetic people only | Real patients, after approval |
 | Database | PGlite, in memory (`scripts/local-db.mjs`) | Separate managed PostgreSQL database or branch | Managed PostgreSQL, London, point-in-time restore |
-| `BOOKING_ENGINE` | Tests switch it | `pilot` | `legacy` until cutover is approved |
+| `BOOKING_ENGINE` | Tests switch it | `pilot` | `native` (since 7 Dec 2026) |
 | Email | Mock (records messages, sends nothing) | Resend, restricted to allowlisted test addresses | Resend |
 | Payments | Mock (Milestone D) | Stripe **test mode** | Stripe live, after approval |
 | `SITE_MODE` | preview | preview | preview until `release-check` passes and the owner approves indexing |
@@ -22,7 +22,7 @@ Secrets live only in Vercel environment settings or a password manager, never in
 | `STAFF_AUTH_SECRET` | Platform | 32+ random characters. Signs staff sessions and encrypts TOTP secrets. **Changing it signs everyone out and breaks enrolled authenticators** |
 | `STAFF_AUTH_URL` | Platform | Origin of the staff workspace, e.g. `https://clinicalpha.co.uk` now, `https://admin.clinicalpha.co.uk` later |
 | `SITE_URL` | Platform | Origin of the patient site |
-| `BOOKING_ENGINE` | Platform | `legacy` (default), `pilot` or `native` |
+| `BOOKING_ENGINE` | Platform | `native` (online booking), `pilot` (testers only) or `off` (request form only; default) |
 | `PILOT_TESTER_EMAILS` | Platform | Comma-separated emails allowed in pilot mode |
 | `ALLOWED_ORIGINS` | All functions | Extra trusted origins (preview URLs) |
 | `RESEND_API_KEY`, `BOOKING_FROM_EMAIL`, `BOOKING_INBOX`, `CONTACT_INBOX`, `REPORT_REPLY_TO` | Existing and platform | Email. Production currently routes the inboxes to zeinab@clinicalpha.co.uk |
@@ -39,7 +39,7 @@ Secrets live only in Vercel environment settings or a password manager, never in
    - `DATABASE_URL=... npm run db:seed -- --no-synthetic`
 4. Create the first owner: `DATABASE_URL=... npm run staff:bootstrap -- --email ... --name "..."`.
 5. Deploy the branch. Sign in at `/admin` and set up the authenticator.
-6. To try native booking, follow [CUTOVER.md](CUTOVER.md) (pilot first).
+6. To turn online booking on or off, follow [BOOKING_SWITCH.md](BOOKING_SWITCH.md).
 7. Production follows the same steps with separate values, only after approval.
 
 ## Rolling back the database

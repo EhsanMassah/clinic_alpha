@@ -1,19 +1,19 @@
 /**
- * Which booking route is live, as decided by the server (BOOKING_ENGINE): Pabau ("legacy"),
- * native booking for approved testers ("pilot") or native booking for everyone ("native").
- * Keep patients on the clinic request form if the server cannot identify the booking route.
+ * Whether online booking is open, as decided by the server (BOOKING_ENGINE): for everyone
+ * ("native"), for approved testers only ("pilot") or closed ("off"). When it is closed, or the
+ * server can't be reached, patients use the request form instead.
  */
 import { useEffect, useState } from 'react'
 
-export type Engine = 'legacy' | 'pilot' | 'native' | 'request'
+export type Engine = 'off' | 'pilot' | 'native'
 
 let cached: Promise<Engine> | null = null
 
 export function fetchEngine(): Promise<Engine> {
   cached ??= fetch('/api/v1/booking/config', { credentials: 'same-origin', cache: 'no-store' })
     .then((r) => (r.ok ? r.json() : null))
-    .then((d: { engine?: string } | null) => (d?.engine === 'native' || d?.engine === 'pilot' || d?.engine === 'legacy' ? d.engine : 'request'))
-    .catch(() => 'legacy' as Engine)
+    .then((d: { engine?: string } | null) => (d?.engine === 'native' || d?.engine === 'pilot' ? d.engine : 'off'))
+    .catch(() => 'off' as Engine)
   return cached
 }
 
@@ -96,14 +96,14 @@ export const formatUkDateTime = (iso: string) =>
 
 /**
  * Whether the "available this week" message may be shown. In native mode it must be backed by
- * real free times between today and Sunday (UK). In legacy mode the owner-confirmed fact decides.
+ * real free times between today and Sunday (UK); when online booking is closed it is never shown.
  */
 export function useAvailableThisWeek(): boolean | null {
   const engine = useBookingEngine()
   const [answer, setAnswer] = useState<boolean | null>(null)
   useEffect(() => {
     if (engine === null) return
-    if (engine !== 'native') return setAnswer(engine !== 'request')
+    if (engine !== 'native') return setAnswer(false)
     let live = true
     void fetchAvailability('new').then((a) => {
       if (!live) return

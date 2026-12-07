@@ -2,9 +2,8 @@ import { bookingEngine, pilotTesters } from '../config'
 import { ApiError } from '../http'
 
 /**
- * Server-enforced switch between Pabau (legacy) and native booking. In legacy mode native
- * bookings are refused even if someone calls the API directly; in pilot mode only approved
- * testers' email addresses are accepted.
+ * Server-enforced online booking switch. When it is off, bookings are refused even if someone
+ * calls the API directly; in pilot mode only approved testers' email addresses are accepted.
  */
 export function assertNativeBookingAllowed(email?: string) {
   const engine = bookingEngine()

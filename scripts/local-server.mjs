@@ -41,7 +41,7 @@ Object.assign(process.env, {
   // Staff workspace: a fresh random secret per run, so local sessions never outlive the server.
   STAFF_AUTH_SECRET: randomBytes(32).toString('base64url'),
   STAFF_AUTH_URL: base,
-  BOOKING_ENGINE: 'legacy',
+  BOOKING_ENGINE: 'off',
   CRON_SECRET: 'local-cron-secret-0123456789abcdef',
 })
 
@@ -62,7 +62,7 @@ const reset = () => {
   redis = new Map()
   controls = { resend: 'ok', booking: 'configured', redis: 'ok' }
   process.env.BOOKING_INBOX = 'appointments@inbox.test'
-  process.env.BOOKING_ENGINE = 'legacy'
+  process.env.BOOKING_ENGINE = 'off'
 }
 
 const b64 = (value) => Buffer.from(String(value)).toString('base64')
@@ -190,7 +190,7 @@ createServer(async (req, res) => {
         Object.assign(controls, await readJson(req))
         if (controls.booking === 'unconfigured') delete process.env.BOOKING_INBOX
         else process.env.BOOKING_INBOX = 'appointments@inbox.test'
-        if (['legacy', 'pilot', 'native'].includes(controls.engine)) process.env.BOOKING_ENGINE = controls.engine
+        if (['off', 'pilot', 'native'].includes(controls.engine)) process.env.BOOKING_ENGINE = controls.engine
         return shimResponse(res).status(200).json(controls)
       }
       if (path === '/__mock/resend/emails') {

@@ -37,9 +37,9 @@ describe('schema', () => {
 })
 
 describe('booking engine flag', () => {
-  it('defaults to legacy (Pabau stays the live route)', async () => {
+  it('defaults to off (online booking closed, request form only)', async () => {
     const res = await platform.client().get('/api/v1/booking/config')
-    expect(res.json).toEqual({ engine: 'legacy' })
+    expect(res.json).toEqual({ engine: 'off' })
     expect(res.headers.get('cache-control')).toContain('no-store')
   })
 })

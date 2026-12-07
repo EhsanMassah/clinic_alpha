@@ -33,13 +33,15 @@ test('staff workspace: owner signs in, sets up an authenticator, adds someone an
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   await page.getByLabel('Confirm your password').fill(OWNER.password)
   await page.getByRole('button', { name: 'Continue' }).click()
+  await expect(page.locator('svg').filter({ has: page.locator('path') }).first()).toBeVisible() // QR code
+  await page.getByText('Enter a setup key manually').click()
   const secret = (await page.locator('p.font-mono').innerText()).replace(/\s/g, '')
   await expect(page.getByRole('listitem')).toHaveCount(10) // backup codes
   await page.getByRole('button', { name: /I’ve added the app/ }).click()
   await page.getByLabel('6-digit code').fill(await code(secret))
   await page.getByRole('button', { name: 'Turn on and continue' }).click()
   await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
-  await expect(page.getByText(/Patients book through Pabau\./)).toBeVisible()
+  await expect(page.getByText(/Online booking is switched off\./)).toBeVisible()
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 
   await page.getByRole('link', { name: 'Staff' }).click()

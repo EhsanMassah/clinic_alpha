@@ -1,11 +1,11 @@
 # Plan and status
 
-Live booking stays on Pabau throughout. Each milestone ends with tests, documents and a short demonstration.
+Online booking on clinicalpha.co.uk has been live since 7 December 2026. Each milestone ends with tests, documents and a short demonstration.
 
 | Milestone | Scope | Status |
 |---|---|---|
 | **A. Discovery and foundation** | Repository map, decision register, threat model, data map, architecture, environment plan; feature flag; migrations; staff authentication with MFA; roles; audit log; seed data | **Built and tested locally** (7 Dec 2026). Not deployed: needs a database (D1) |
-| C. Scheduling (**brought forward** at the owner's request, 7 Dec 2026: replace Pabau on `/book`) | Patients, practitioner hours, days off and rules; slot allocations with a PostgreSQL exclusion constraint; patient time picker; bookings awaiting confirmation; manage and cancel links; staff appointments and availability screens; outbox with retries; `BOOKING_ENGINE` switch | **Built and tested locally** (7 Dec 2026). Not deployed: needs D1 and the steps in [CUTOVER.md](CUTOVER.md). Holds with expiry come with payments (D) |
+| C. Scheduling (**brought forward** at the owner's request, 7 Dec 2026: online booking on `/book`) | Patients, practitioner hours, days off and rules; slot allocations with a PostgreSQL exclusion constraint; patient time picker; bookings awaiting confirmation; manage and cancel links; staff appointments and availability screens; outbox with retries; `BOOKING_ENGINE` switch | **Live** since 7 Dec 2026 (Neon, London; `BOOKING_ENGINE=native`). See [BOOKING_SWITCH.md](BOOKING_SWITCH.md). Holds with expiry come with payments (D) |
 | B. Request to approval | Durable requests, staff review queue (clinician decisions), invitations. Now optional: native booking already holds the time and staff confirm after the suitability check | Next, if wanted |
 | D. Payments and fulfilment | Stripe Embedded Checkout, signed webhooks, payment ledger, confirmation, refunds, reminders, reconciliation | Planned; needs a Stripe account (D4) |
 | E. Operations and pilot | Remaining admin workflows, reporting and exports, accessibility and security review, restore rehearsal, policy updates, cutover and rollback runbooks, staging walkthrough | Planned |
@@ -17,7 +17,7 @@ Live booking stays on Pabau throughout. Each milestone ends with tests, document
 | `npm run typecheck`, `npm run lint` | Pass |
 | `npm test` | 88 pass, including 32 platform API tests against PostgreSQL (PGlite): 14 staff, 18 booking |
 | `npm run build` (preview mode) | Pass |
-| `npm run test:e2e` | 105 pass, 7 skipped by design. Includes native booking (choose a time, book, cancel from the email link) at phone and desktop widths, the staff flow (confirm a booking, availability), axe scans, and the unchanged Pabau route in legacy mode |
+| `npm run test:e2e` | 105 pass, 7 skipped by design. Includes native booking (choose a time, book, cancel from the email link) at phone and desktop widths, the staff flow (confirm a booking, availability), axe scans, and the request form when online booking is off |
 | `npm run release-check` | Still fails on the existing **content** blockers (legal entity, address and others). This is unrelated to the platform and reported honestly |
 
 ## Acceptance matrix (brief §13)
@@ -48,11 +48,11 @@ Anything that needs external access is marked **pending** until it is actually p
 | 15 | Cross-patient isolation, permissions, sessions, MFA recovery, CSRF, input, exports, logs | Partial: staff permissions, MFA, CSRF origin check, deactivation, audit, rate limits pass; manage links show no contact details; viewing an appointment is audited. Backup-code sign-in not yet tested |
 | 16 | Backup restore and reconciliation | Not started (E), pending database |
 | 17 | Devices, assistive technology, zoom, dark mode | Partial: axe-clean staff screens, keyboard focus moves to each step; real devices pending |
-| 18 | Legacy routes, contact, assessment, robots, sitemap, Pabau | Pass: full existing suite unchanged; legacy mode keeps Pabau and refuses native bookings; pilot keeps Pabau for everyone else |
+| 18 | Legacy routes, contact, assessment, robots, sitemap | Pass: full existing suite; with booking off `/book` shows the request form and the API refuses bookings; pilot keeps the request form for everyone else |
 | 19 | Clean build from documented commands; bundles regenerated | Pass locally; a clean-clone check is pending in CI |
 | 20 | Staging demonstration to the owner | Pending: staging needs D1 and D2 |
 
 ## Next executable step
 
-1. **Owner:** choose the database provider and the Vercel plan (D1, D2), set up staging using [ENVIRONMENTS.md](ENVIRONMENTS.md), enter Zeinab's hours, then run the pilot in [CUTOVER.md](CUTOVER.md).
+1. **Owner:** choose the database provider and the Vercel plan (D1, D2), check Zeinab's hours in `/admin` → Availability and confirm the items in docs/launch/ACTION_PLAN.csv.
 2. **Build:** Milestone D (Stripe test mode: checkout after confirmation, webhooks, refunds) or B (review queue), whichever the owner wants first. Both are developed and tested against PGlite.

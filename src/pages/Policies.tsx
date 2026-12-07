@@ -7,7 +7,6 @@ import { PageIntro } from '../components/site/Blocks'
 import { analyticsAvailable, readChoice, saveChoice, type Choice } from '../privacy/analytics'
 import { MESSAGES_NOT_MONITORED_FOR_URGENT, URGENT_POINTS } from '../content/safety'
 import { ClinicianLine, RegistrationLink } from '../components/site/Clinician'
-import { useBookingEngine } from '../booking/engine'
 
 const P = CLINIC.policies
 
@@ -29,7 +28,6 @@ function PolicyShell({ path, title, intro, children }: { path: Parameters<typeof
 }
 
 export function Privacy() {
-  const native = useBookingEngine() === 'native'
   return (
     <PolicyShell path="/privacy" title="Privacy notice" intro="What we collect through this website, why, who sees it, how long we keep it and your rights.">
       <h2>Who is responsible</h2>
@@ -53,36 +51,18 @@ export function Privacy() {
       </ul>
 
       <h2>Booking an appointment online</h2>
-      {native ? (
-        <ul>
-          <li>
-            When you book on this website, we keep your name, email address, phone number, contact preference and the appointment you
-            chose in Clinic Alpha’s own booking system. We use them to check the service is right for you, arrange payment, run your
-            appointment and contact you about it.
-          </li>
-          <li>The booking form doesn’t ask for medical details, and nothing from the free symptom questionnaire is added to your booking.</li>
-          <li>
-            Where booking records are kept and for how long: <FactText fact={P.nativeBookingRecords} />
-          </li>
-          <li>The links in our booking emails let you view or cancel your appointment. They show no contact details and stop working once the appointment has passed or is cancelled.</li>
-        </ul>
-      ) : (
-        <ul>
-          <li>
-            Appointments are booked in <FactText fact={CLINIC.booking.schedulerName} />, an online booking system. When you
-            book, the details you enter there (such as your name, contact details, date of birth and any questions the booking
-            form asks) are collected by the booking system so your appointment can be arranged.
-          </li>
-          <li>
-            Who controls this information and how long it is kept: <FactText fact={P.bookingSystemPrivacy} />
-          </li>
-          <li>
-            The booking pages are run by <FactText fact={CLINIC.booking.schedulerName} />, not this website, and may use their
-            own cookies. Their privacy and cookie notices apply there.
-          </li>
-          <li>Nothing from the free symptom questionnaire is passed to the booking system.</li>
-        </ul>
-      )}
+      <ul>
+        <li>
+          When you book on this website, we keep your name, email address, phone number, contact preference and the appointment you
+          chose in Clinic Alpha’s own booking system. We use them to check the service is right for you, arrange payment, run your
+          appointment and contact you about it.
+        </li>
+        <li>The booking form doesn’t ask for medical details, and nothing from the free symptom questionnaire is added to your booking.</li>
+        <li>
+          Where booking records are kept and for how long: <FactText fact={P.bookingRecords} />
+        </li>
+        <li>The links in our booking emails let you view or cancel your appointment. They show no contact details and stop working once the appointment has passed or is cancelled.</li>
+      </ul>
 
       <h2>Your consultation and clinical record</h2>
       <p>
@@ -104,19 +84,11 @@ export function Privacy() {
       </ul>
 
       <h2>Lawful basis</h2>
-      <p>
-        [To be confirmed by the owner with privacy advice: UK GDPR Article 6 basis for each purpose, and the Article 9
-        condition for any health information, including the emailed report.]
-      </p>
 
       <h2>Who processes your information for us</h2>
       <ul>
         <li>Vercel: website hosting. Records technical request logs, including IP address and the page address.</li>
-        {native ? (
-          <li>Our database provider: booking records (see above).</li>
-        ) : (
-          <li><FactText fact={CLINIC.booking.schedulerName} />: online appointment booking.</li>
-        )}
+        <li>Neon: database hosting for online bookings, in the London region.</li>
         <li>Resend: email delivery for reports and appointment requests.</li>
         <li>Upstash: database for contact messages, rate-limit counters and duplicate-request markers.</li>
         <li>Contentful: article content, if enabled. Receives no information about you beyond a normal web request.</li>
@@ -233,7 +205,6 @@ export function Accessibility() {
 
 /** Practical information for patients in one place, built from the same facts as the rest of the site. */
 export function PatientInformation() {
-  const native = useBookingEngine() === 'native'
   const a = CLINIC.appointments
   const p = CLINIC.provider
   const eligibility = factValue(CLINIC.booking.eligibility)
@@ -343,16 +314,9 @@ export function PatientInformation() {
       <h2>Your information</h2>
       <ul>
         <li>The free symptom questionnaire stays in your browser. Nothing is sent unless you choose to email the report to yourself.</li>
-        {native ? (
-          <li>
-            Bookings made on this website are kept in Clinic Alpha’s own booking system: <FactText fact={CLINIC.policies.nativeBookingRecords} />
-          </li>
-        ) : (
-          <li>
-            Booking details are held by our booking system (<FactText fact={CLINIC.booking.schedulerName} />):{' '}
-            <FactText fact={CLINIC.policies.bookingSystemPrivacy} />
-          </li>
-        )}
+        <li>
+          Bookings made on this website are kept in Clinic Alpha’s own booking system: <FactText fact={CLINIC.policies.bookingRecords} />
+        </li>
         <li>
           Your consultation is recorded in your clinical record: <FactText fact={CLINIC.policies.clinicalRecords} />
         </li>
