@@ -11,16 +11,19 @@ This is Clinic Alpha's own booking, payments and practice-management system. It 
 | [THREAT_MODEL.md](THREAT_MODEL.md) | What could go wrong and how it is prevented |
 | [DATA_MAP.md](DATA_MAP.md) | Every personal-data field: purpose, location, access, retention, deletion |
 | [ENVIRONMENTS.md](ENVIRONMENTS.md) | Local, staging and production setup, environment variables, costs |
+| [CUTOVER.md](CUTOVER.md) | Switching `/book` from Pabau to the clinic's own booking: pilot, switch-over, rollback |
 
 ## Repository map
 
 | Path | What it is |
 |---|---|
-| `src/pages`, `src/components` | Public website (React, Vite, Tailwind). `/book` currently links to Pabau. |
+| `src/pages`, `src/components` | Public website (React, Vite, Tailwind). `/book` links to Pabau unless `BOOKING_ENGINE` turns on native booking. |
+| `src/booking/NativeBooking.tsx`, `src/pages/ManageBooking.tsx`, `src/booking/engine.ts` | Native booking flow, the manage/cancel page, and the client for the booking switch and API. |
+| `server/platform/booking/` | Booking rules (`appointments.ts`), schedule reading (`schedule-store.ts`), outbox (`outbox.ts`), email templates (`templates.ts`), engine gate. |
 | `src/config/clinic.ts` | Every public fact (prices, durations, policies) with verified/draft/missing status. Seeds the service catalogue. |
 | `src/booking/request.ts`, `adapter.ts` | Existing request form (`/book?via=request`). Unchanged. |
-| `src/booking/schedule.ts` | UK-time availability rules shared by browser and server (DST-aware). Used from Milestone C. |
-| `src/admin/` | Staff workspace at `/admin`: sign-in, authenticator setup, Today, Staff, Audit log. |
+| `src/booking/schedule.ts` | UK-time availability rules shared by browser and server (DST-aware). |
+| `src/admin/` | Staff workspace at `/admin`: sign-in, authenticator setup, Today, Appointments, Availability, Staff, Audit log. |
 | `server/*.ts` | Existing functions: report email, appointment request, receipts. `api/contact.ts` is compiled by Vercel directly. |
 | `server/platform.ts` | Entry for the platform function, bundled to `api/platform.js`. |
 | `server/platform/` | Platform code: `db.ts` (PostgreSQL), `auth.ts` (Better Auth + TOTP), `permissions.ts`, `audit.ts`, `http.ts`, `routes/`. |

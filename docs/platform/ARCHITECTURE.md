@@ -35,11 +35,11 @@ Status: **Built** means it is in a migration now. Planned tables are in the mile
 | Staff identity | `staff_users`, `staff_sessions`, `staff_accounts`, `staff_verifications`, `staff_two_factors`, `staff_rate_limits` (Better Auth), `staff_roles` | Built (0001) |
 | Catalogue | `practitioners`, `services`, `service_versions` (price in pence, duration, modalities, policy), `practitioner_services`, `policy_versions` | Built (0001) |
 | Audit | `audit_events` (append-only trigger) | Built (0001) |
-| Patients | `patients`, `patient_contacts` (verified flag; one email can belong to several people), `communication_preferences` | B |
+| Patients | `patients` (with preferred contact), `patient_contacts` (verified flag; one email can belong to several people) | Built (0002) |
 | Requests | `booking_requests` (idempotency key + payload hash, public reference unique), `review_decisions` (clinician only), `request_events` | B |
-| Tokens | `access_tokens` (SHA-256 of secret, purpose, subject, expiry, consumed, revoked) | B |
-| Messages | `notification_outbox` (unique logical key), `delivery_attempts`, `provider_events` | B |
-| Scheduling | `availability_rules` (local wall-clock + IANA zone), `availability_exceptions`, `slot_allocations` (tstzrange, **GiST exclusion** per practitioner over blocking states), `appointments`, `appointment_versions`, `invitations` | C |
+| Tokens | `access_tokens` (SHA-256 of secret, purpose `manage_appointment`, subject, expiry, revoked, last used) | Built (0002) |
+| Messages | `notification_outbox` (unique logical key, lease, backoff), `delivery_attempts` | Built (0002). `provider_events` (delivery webhooks): E |
+| Scheduling | `practitioner_schedules` (notice, horizon, buffer, step), `availability_rules` (local wall-clock), `availability_exceptions` (days off), `slot_allocations` (tstzrange, **GiST exclusion** per practitioner over held/confirmed), `appointments` (fee, duration, format, policy snapshot; version), `appointment_events`, `rate_limit_counters` | Built (0002). `invitations`: B |
 | Money | `quotes` (snapshot of fee, duration, modality, policy version), `checkout_attempts`, `payments`, `payment_events` (immutable, unique provider event ID), `refunds`, `reconciliation_exceptions` | D |
 | Operations | `scheduled_jobs`, `consent_records`, `acknowledgements`, `migration_source_map` | B–E |
 | Clinical | Only in Phase 3, with its own governance | Not planned for Phase 1 |
@@ -59,7 +59,8 @@ Request      submitted → under_review → needs_information → under_review
                                       → approved | declined ; any open state → withdrawn
 Invitation   issued → redeemed | expired | revoked
 Allocation   held → confirmed | released | expired
-Appointment  pending_payment → confirmed → completed | cancelled | no_show
+Appointment  awaiting_confirmation → confirmed → completed | no_show ; awaiting_confirmation | confirmed → cancelled
+             (pending_payment replaces awaiting_confirmation when Stripe is added)
 Payment      unpaid → processing → paid | failed      (refunds and disputes: separate records)
 Notification queued → sending → accepted → delivered | bounced | failed
 ```
@@ -92,6 +93,28 @@ Errors always use the shape `{ "error": { "code", "message", "details?" }, "corr
 | `POST /api/v1/staff/users/:id/reactivate` | `staff.manage` | → `{ ok }` | 404 |
 | `POST /api/v1/staff/users/:id/password-link` | `staff.manage` | → emails a 1-hour link | 404, 409 `inactive`, 502 `email_failed` |
 | `GET /api/v1/staff/audit?before&subjectType&subjectId` | `audit.read` | → 100 newest events plus a cursor. The read is itself audited | 401, 403 |
+
+### Built (scheduling)
+
+Patient endpoints are refused with 404 `booking_unavailable` unless `BOOKING_ENGINE` is `native`, or `pilot` with an allowed email.
+
+| Method and path | Who | Request → response | Errors |
+|---|---|---|---|
+| `GET /api/v1/availability?type=new\|follow-up` | Anyone (native/pilot) | → `{ configured, timeZone, service: { name, pricePence, durationMinutes, modalities }, days: [{ date, times: [{ time, offset }] }] }` | 404 |
+| `POST /api/v1/appointments` | Anyone (native/pilot) | `{ idempotencyKey, type, date, time, name, email, phone, preferredContact?, website }` → `{ ok, duplicate, appointment }`. Fee always from the service version | 400 (with `details.fields`), 404, 409 `slot_unavailable` (with `details.alternatives`), 409 `idempotency_conflict`, 429 |
+| `POST /api/v1/appointments/manage` | Holder of an emailed link | `{ token }` → booking without contact details, with notice and policy outcome | 404 `link_invalid`, 429 |
+| `POST /api/v1/appointments/manage/cancel` | Holder of an emailed link | `{ token, confirm: true }` → cancelled; time released; links revoked | 400 `confirm_required`, 404, 409 `too_late` |
+| `GET /api/v1/staff/overview` | Staff | → counts: awaiting confirmation, today, failed emails | 401, 403 |
+| `GET /api/v1/staff/appointments?from&to&status` | `appointments.read` | → agenda (names only with `patients.read`) | 401, 403 |
+| `GET /api/v1/staff/appointments/:id` | `appointments.read` | → appointment, contacts (with `patients.read`), timeline, email statuses. Audited | 404 |
+| `POST /api/v1/staff/appointments/:id/confirm` | `appointments.manage` | `{ version, note? }` → confirmation email with calendar file | 409 `changed`, 409 `invalid_transition` |
+| `POST /api/v1/staff/appointments/:id/cancel` | `appointments.manage` | `{ version, reason, notify }` | 409 |
+| `POST /api/v1/staff/appointments/:id/outcome` | `appointments.manage` | `{ version, outcome: completed\|no_show }` (after start only) | 409 `not_started` |
+| `GET` / `POST /api/v1/staff/availability` | `availability.manage` | hours and rules → `{ ok, conflicts }` (bookings now outside hours) | 400, 409 `no_practitioner` |
+| `POST /api/v1/staff/availability/days-off`, `…/days-off/:id/delete` | `availability.manage` | `{ date, label }` → `{ ok, conflicts }` | 400, 404 |
+| `POST /api/v1/staff/practitioners` | `settings.manage` | `{ displayName }` (one active practitioner) | 409 `exists` |
+| `POST /api/v1/staff/messages/:id/retry` | `communications.manage` | → `{ ok, sent }` | 409 `not_failed` |
+| `GET\|POST /api/v1/jobs/dispatch` | `Authorization: Bearer $CRON_SECRET` | → `{ sent, tidied }` | 401 |
 
 ### Planned
 

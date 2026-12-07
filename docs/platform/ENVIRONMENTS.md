@@ -27,7 +27,8 @@ Secrets live only in Vercel environment settings or a password manager, never in
 | `ALLOWED_ORIGINS` | All functions | Extra trusted origins (preview URLs) |
 | `RESEND_API_KEY`, `BOOKING_FROM_EMAIL`, `BOOKING_INBOX`, `CONTACT_INBOX`, `REPORT_REPLY_TO` | Existing and platform | Email. Production currently routes the inboxes to zeinab@clinicalpha.co.uk |
 | `REPORT_KV_REST_API_URL`, `REPORT_KV_REST_API_TOKEN` | Existing | Upstash Redis (active store). Do not use the detached `customer_leads` index |
-| Planned: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `VITE_STRIPE_PUBLISHABLE_KEY`, `CRON_SECRET`, `RESEND_WEBHOOK_SECRET` | Milestones B and D | Payments, jobs, delivery events |
+| `CRON_SECRET` | Platform | 24+ random characters. Lets Vercel Cron (or an operator) call `/api/v1/jobs/dispatch` to retry emails and tidy expired rows |
+| Planned: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `VITE_STRIPE_PUBLISHABLE_KEY`, `RESEND_WEBHOOK_SECRET` | Milestones D and E | Payments, delivery events |
 
 ## Setting up staging (once decision D1 is made)
 
@@ -38,7 +39,8 @@ Secrets live only in Vercel environment settings or a password manager, never in
    - `DATABASE_URL=... npm run db:seed -- --no-synthetic`
 4. Create the first owner: `DATABASE_URL=... npm run staff:bootstrap -- --email ... --name "..."`.
 5. Deploy the branch. Sign in at `/admin` and set up the authenticator.
-6. Production follows the same steps with separate values, only after approval.
+6. To try native booking, follow [CUTOVER.md](CUTOVER.md) (pilot first).
+7. Production follows the same steps with separate values, only after approval.
 
 ## Rolling back the database
 

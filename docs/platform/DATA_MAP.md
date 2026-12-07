@@ -15,6 +15,19 @@ This is the personal data the platform holds. It extends [../launch/DATA_FLOW_AN
 | Staff password-link emails | Account setup | Resend (processor) and the staff member's inbox | Recipient | Resend's retention setting (unverified) | Resend dashboard |
 | Services, prices, policy versions, synthetic practitioner | Catalogue | PostgreSQL | Staff | Kept as history | Not personal data |
 
+## Built now (scheduling): used only when native booking is switched on
+
+| Data | Purpose | Where | Who can see it | Retention now | Deletion path |
+|---|---|---|---|---|---|
+| Patient name, email, phone, preferred contact | Arranging the appointment | `patients`, `patient_contacts` | Owner, clinician, administrator (`patients.read`) | Indefinite until decided (D10, D19) | Needs a decision and a deletion job |
+| Appointment: service, time, fee quoted, format, policy version, status history | Running the appointment | `appointments`, `appointment_events`, `slot_allocations` | Staff with `appointments.read` | Same | Same |
+| Manage-link token hashes | Letting the patient view or cancel | `access_tokens` | Nobody | Expire when the appointment ends; removed 30 days later by the jobs endpoint | Automatic |
+| Email log: template, recipient address, status, attempts, error. **No bodies** | Delivery tracking | `notification_outbox`, `delivery_attempts` | Staff (statuses only in the UI) | Indefinite until decided | Needs a decision |
+| Rate-limit counters (keyed hashes of IP and email) | Abuse prevention | `rate_limit_counters` | Nobody | Removed after 2 days by the jobs endpoint | Automatic |
+| Booking and confirmation emails | Telling the patient and clinic | Resend and inboxes | Recipients | Resend setting (unverified) | Resend dashboard |
+
+The clinic alert email contains the reference, time and service, but **not** the patient's name or contact details. Staff open the booking in `/admin`.
+
 ## Existing items to fix before live use
 
 - The privacy notice says appointment requests and contact messages are kept for 1 month and then deleted by the admin team.
@@ -22,16 +35,13 @@ This is the personal data the platform holds. It extends [../launch/DATA_FLOW_AN
   - Contact messages are stored in the Redis list `contact_submissions` with **no automatic expiry**.
   - Until a cleanup job exists (planned, Milestone B), the one-month deletion is a manual task. It is listed in the operating guide.
 
-## Planned (Milestones B to D), to be confirmed before collection starts
+## Planned (Milestones B and D), to be confirmed before collection starts
 
 | Data | Purpose | Where | Access | Proposed retention (needs approval) |
 |---|---|---|---|---|
-| Patient name, email, phone, date of birth (if needed for eligibility), country | Booking and contact | PostgreSQL `patients`, `patient_contacts` | Clinician, administrator, owner | To be set by owner and adviser (D10) |
 | Request: service, preferred times, status, reference | Booking workflow | `booking_requests` | Same | Unsuccessful requests: short (proposal: 1 month, as now) |
 | Suitability outcome (approved, declined, more information) and permitted reason code | Booking workflow | `review_decisions` | Outcome: admin and clinician. Clinical notes: clinician only | Follows the clinical record schedule |
-| Appointment times, format, status history | Care delivery | `appointments`, `appointment_versions` | Clinician, administrator, owner | Follows the appointment record schedule |
 | Payment references, amounts, refund records. Never card data | Finance | `payments`, `refunds` (Stripe holds the card) | Finance, owner (read) | Financial records schedule (accountant advice) |
-| Message log: template, recipient, status. No bodies | Delivery tracking | `notification_outbox`, `delivery_attempts` | Administrator, owner | Proposal: 12 months |
 
 Not collected through the platform: symptom narratives, clinical documents, health questionnaire answers. Those need Phase 2 and 3 controls and clinical sign-off.
 

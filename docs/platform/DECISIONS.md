@@ -21,6 +21,9 @@ Each line gives the default the build uses until you decide. "Blocks" says wheth
 | D13 | Invoices: legal entity, numbering, VAT treatment | Receipts only from the payment processor; no invoices issued | Finance, tax | Owner with accountant | Live |
 | D14 | Pabau migration | Not started. Needs an authorised export of future appointments, pending requests and payments | Double booking at cutover | Owner | Cutover |
 | D15 | Pilot testers | None (`PILOT_TESTER_EMAILS` empty) | Who can try native booking in pilot mode | Owner | Pilot |
+| D17 | Unconfirmed bookings: should they lapse if the clinic doesn't confirm, or the patient doesn't pay, within a set time? | **No automatic lapse.** Staff confirm or cancel each one | Times can stay held | Owner | Live |
+| D18 | Hours for the native calendar vs Pabau during a pilot | The systems don't sync. Testers book times you've blocked in Pabau, or days off are mirrored here | Double booking risk | Owner, Zeinab | Pilot |
+| D19 | Where booking records are kept and for how long (`policies.nativeBookingRecords`) | Marked gap in preview | Privacy notice | Owner with privacy adviser | Native go-live |
 | D16 | Recurring costs | None incurred. Expected: database (free tier possible for staging), Vercel Pro, Stripe per-transaction fees. Check current prices before signing up | Budget | Owner | Staging |
 
 ## 2. Decision log: technical choices already made
@@ -39,3 +42,12 @@ Each line gives the default the build uses until you decide. "Blocks" says wheth
 | 7 Dec 2026 | `BOOKING_ENGINE` = legacy / pilot / native, read on the server, default legacy | Disabled routes refuse calls even if someone calls the API directly. Independent of `SITE_MODE` | A front-end flag (bypassable) |
 | 7 Dec 2026 | Audit log is append-only, enforced by a database trigger | Tamper resistance inside the application. **Gap:** a database superuser can still bypass it; production should use a separate least-privilege application role | Application-only rule |
 | 7 Dec 2026 | `/admin` pages are exempt from the site's URL clean-up | The set-password page must read its token. It removes the token from the address bar itself | Allowing long values for every route |
+| 7 Dec 2026 | **Scheduling brought forward:** the owner asked for the clinic's own booking on `/book` to replace Pabau before the request/approval queue | Patients book a time directly; it is held as "awaiting confirmation" and staff confirm after the suitability check and payment by link, matching the published process | Requests first, then invitations (the brief's order) |
+| 7 Dec 2026 | Appointment status `awaiting_confirmation` stands in for `pending_payment` until Stripe is added | Payment is by link and recorded outside the system for now | Building payments first |
+| 7 Dec 2026 | Allocations table with a GiST exclusion constraint over practitioner and `tstzrange`, for appointments and staff blocks alike | The database, not application code, guarantees no overlap, including for concurrent requests | Per-slot locks; application checks |
+| 7 Dec 2026 | Manage links carry the token in the URL fragment (`#t=`) and the page removes it at once; GET never changes anything; cancel needs an explicit POST with `confirm: true` | Fragments aren't sent to servers, logs or referrers; link scanners can't cancel | Query-string tokens |
+| 7 Dec 2026 | Link tokens are created when an email is sent, never stored in plain text | Outbox rows can be retried without keeping secrets | Storing tokens in the outbox |
+| 7 Dec 2026 | Emails are sent straight after each change and retried by `/api/v1/jobs/dispatch` (CRON_SECRET). No cron entry in `vercel.json` yet | A frequent cron entry would break deployments on the Hobby plan (D2) | Adding the cron now |
+| 7 Dec 2026 | Local and test databases use a single connection | PGlite's socket server interleaves protocol messages from several connections. Real PostgreSQL doesn't, so parallel race tests must run on staging | Several local connections |
+| 7 Dec 2026 | Rate limits for booking (5 per hour per connection, 3 per day per email) and manage links (30 per hour) are stored in PostgreSQL | Testable in one place; keyed hashes only | Redis |
+| 7 Dec 2026 | Each booking creates a new patient record; records are never merged by email or phone | Shared household inboxes; merging is a reviewed task for later | Matching by email |
