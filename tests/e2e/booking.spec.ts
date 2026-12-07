@@ -28,24 +28,19 @@ test('mobile: a Book appointment button stays on screen on public pages', async 
   await expect(page.locator('div.fixed.bottom-0')).toHaveCount(0)
 })
 
-test('direct booking: fees, then eligibility, then the scheduler without tracking parameters', async ({ page }) => {
+test('direct booking: one click to the scheduler, without tracking parameters', async ({ page }) => {
+  for (const path of ['/book', '/book?type=follow-up']) {
+    await page.goto(path)
+    await expect(page.locator('input[type=checkbox]')).toHaveCount(0)
+    const link = page.locator('#scheduler-link')
+    await expect(link).toBeInViewport()
+    const href = await link.getAttribute('href')
+    expect(href).toMatch(SCHEDULER)
+    expect(href).not.toMatch(/_gl=|consent_state|_ga|gclid/)
+  }
   await page.goto('/book')
-  await expect(page.getByRole('heading', { level: 1, name: 'Book an appointment' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: /Fees/ })).toBeVisible()
-  await expect(page.locator('#scheduler-link')).toHaveCount(0)
-  const boxes = page.getByRole('group', { name: 'Please confirm each of these:' }).getByRole('checkbox')
-  for (let i = 0; i < (await boxes.count()); i++) await boxes.nth(i).check({ force: true })
-  const href = await page.locator('#scheduler-link').getAttribute('href')
-  expect(href).toMatch(SCHEDULER)
-  expect(href).not.toMatch(/_gl=|consent_state|_ga|gclid/)
-})
-
-test('direct booking: not eligible shows signposting; follow-ups skip the checks', async ({ page }) => {
-  await page.goto('/book')
-  await page.getByRole('button', { name: 'One or more of these doesn’t apply to me' }).click()
-  await expect(page.getByText('Please don’t book online.')).toBeVisible()
-  await page.goto('/book?type=follow-up')
-  await expect(page.locator('#scheduler-link')).toHaveAttribute('href', SCHEDULER)
+  await expect(page.getByRole('heading', { name: 'Fees' })).toBeVisible()
+  await expect(page.getByText(/Online booking is for people who/)).toBeVisible()
 })
 
 test('booking from the report reminds people to bring it', async ({ page }) => {

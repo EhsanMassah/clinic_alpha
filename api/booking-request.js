@@ -417,16 +417,16 @@ var CLINIC = {
     }),
     eligibility: draft(
       [
-        "I am 18 or over",
-        "I live in the UK",
-        "I can join a video call from somewhere private",
-        "I do not need urgent or emergency care"
+        "are 18 or over",
+        "live in the UK",
+        "can join a video call from somewhere private",
+        "don\u2019t need urgent or emergency care"
       ],
       {
         essential: true,
         label: "Eligibility checks before booking",
         ask: "Confirm who can book online (age, where they live, anything that means they should not book, e.g. pregnancy or symptoms that need urgent care). Does the Pabau booking form ask its own screening questions?",
-        usedIn: "/book (people confirm each point before the booking button opens), patient information",
+        usedIn: "/book (stated beside the booking button; nothing to tick), patient information",
         fallback: "Preview shows these drafts; release blocked",
         blocks: ["consultation-ads"],
         source: "Draft based on the service area draft and urgent-care signposting"

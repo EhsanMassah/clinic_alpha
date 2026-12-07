@@ -258,7 +258,7 @@ export function PatientInformation() {
       </p>
       {eligibility && (
         <>
-          <p>Before booking, new patients confirm that:</p>
+          <p>Online booking is for people who:</p>
           <ul>
             {eligibility.map((item) => (
               <li key={item}>

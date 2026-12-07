@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { CLINIC } from '../config/clinic'
-import { BOOKING_MODE, FactText, IS_PREVIEW, PreviewNote, canShow, factValue, isVerified } from '../config/facts'
+import { BOOKING_MODE, FactText, IS_PREVIEW, PreviewNote, canShow, factValue } from '../config/facts'
 import { usePageMetadata, routeMeta } from '../hooks/usePageMetadata'
 import { OfferLine } from '../components/site/Offer'
 import {
@@ -62,35 +62,52 @@ function WhatsAppRoute() {
   )
 }
 
+/** "are 18 or over, live in the UK and don’t need urgent care" */
+const joinList = (items: string[]) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`)
+
 /**
- * Direct booking: fees, then eligibility confirmations, then the approved scheduler (Pabau),
- * which shows live availability and takes the booking. New patients confirm each eligibility
- * point before the scheduler button is offered; follow-ups go straight to it.
+ * Direct booking: one click to the approved scheduler (Pabau), which shows live availability and
+ * takes the booking. Who the service is for and the fees are stated beside it, with nothing to tick.
  */
 function DirectBooking({ isFollowUp, fromReport }: { isFollowUp: boolean; fromReport: boolean }) {
   const url = factValue(CLINIC.booking.schedulerUrl)
   const system = factValue(CLINIC.booking.schedulerName) ?? 'our booking system'
-  const checks = isFollowUp ? [] : factValue(CLINIC.booking.eligibility) ?? []
-  const [confirmed, setConfirmed] = useState<string[]>([])
-  const [notEligible, setNotEligible] = useState(false)
-  const ready = checks.every((c) => confirmed.includes(c))
+  const eligibility = isFollowUp ? null : factValue(CLINIC.booking.eligibility)
   const a = CLINIC.appointments
   const appointment = isFollowUp ? a.followUp : a.initial
 
   return (
-    <div className="mt-8 grid gap-10 lg:grid-cols-[1.2fr_0.8fr]">
+    <div className="mt-6 grid gap-10 lg:grid-cols-[1.2fr_0.8fr]">
       <div className="space-y-6">
-        {fromReport && (
-          <p className="rounded-xl border border-line bg-white/90 p-4 text-[1.0625rem]">
-            <strong>Bring your symptom report.</strong> Print it, save it as a PDF or email it to yourself, so you can share it
-            with your clinician at the appointment. It is optional.
+        <section aria-labelledby="time-step" className="sheen-panel p-6 sm:p-8">
+          <h2 id="time-step" className="font-display text-2xl text-navy">Choose a date and time</h2>
+          {url ? (
+            <a id="scheduler-link" href={url} className="btn-navy mt-4 w-full sm:w-auto">
+              See available times
+            </a>
+          ) : (
+            <PreviewNote>Direct mode needs an approved scheduler link (CLINIC.booking.schedulerUrl).</PreviewNote>
+          )}
+          <p className="mt-4 text-[1.0625rem]">
+            You’ll see live availability and the fee in {system}, our secure booking system, before you confirm. Times are in{' '}
+            <FactText fact={CLINIC.booking.timeZone} />.
           </p>
-        )}
+          {eligibility && eligibility.length > 0 && (
+            <p className="mt-3 text-[1.0625rem]">
+              Online booking is for people who{' '}
+              <FactText fact={CLINIC.booking.eligibility} format={(items) => joinList(items)} />. {URGENT_SHORT}
+            </p>
+          )}
+          {fromReport && (
+            <p className="mt-3 text-[1.0625rem]">
+              <strong>Bring your symptom report.</strong> Print it, save it as a PDF or email it to yourself, so you can share it
+              with your clinician at the appointment.
+            </p>
+          )}
+        </section>
 
         <section aria-labelledby="fees-step" className="glass-card p-6 sm:p-8">
-          <h2 id="fees-step" className="font-display text-2xl text-navy">
-            <span className="sr-only">Step 1: </span>Fees
-          </h2>
+          <h2 id="fees-step" className="font-display text-2xl text-navy">Fees</h2>
           <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-[1.0625rem]">
             <dt className="text-ink-muted">{isFollowUp ? 'Follow-up' : 'First consultation'}</dt>
             <dd className="font-semibold"><OfferLine appointment={appointment} /></dd>
@@ -102,78 +119,6 @@ function DirectBooking({ isFollowUp, fromReport }: { isFollowUp: boolean; fromRe
           <p className="mt-4 text-base">
             <Link to="/fees" className="text-link">Full fees and possible extra costs</Link> ·{' '}
             <Link to="/booking-terms" className="text-link">Booking terms</Link>
-          </p>
-        </section>
-
-        {checks.length > 0 && (
-          <section aria-labelledby="eligibility-step" className="glass-card p-6 sm:p-8">
-            <h2 id="eligibility-step" className="font-display text-2xl text-navy">
-              <span className="sr-only">Step 2: </span>Check this service is right for you
-            </h2>
-            {!isVerified(CLINIC.booking.eligibility) && (
-              <PreviewNote>Eligibility points are drafts awaiting owner and clinical confirmation.</PreviewNote>
-            )}
-            <fieldset className="mt-4">
-              <legend className="text-[1.0625rem]">Please confirm each of these:</legend>
-              <div className="mt-3 grid gap-2">
-                {checks.map((check) => (
-                  <label key={check} className="flex min-h-[48px] cursor-pointer items-center gap-3 rounded-xl border border-line bg-white/70 px-4 py-2 has-[:checked]:border-navy has-[:checked]:bg-sky/50">
-                    <input
-                      type="checkbox"
-                      checked={confirmed.includes(check)}
-                      onChange={() => {
-                        setNotEligible(false)
-                        setConfirmed((list) => (list.includes(check) ? list.filter((c) => c !== check) : [...list, check]))
-                      }}
-                      className="h-5 w-5 shrink-0 accent-[rgb(22,40,75)]"
-                    />
-                    {check}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-            <button type="button" className="text-link mt-4 inline-flex min-h-[44px] items-center text-base" onClick={() => setNotEligible(true)}>
-              One or more of these doesn’t apply to me
-            </button>
-            {notEligible && (
-              <div role="status" className="mt-3 rounded-xl border-2 border-[#b7791f] bg-[#fff8e6] p-4 text-[1.0625rem] text-[#3d2700]">
-                <p>
-                  Please don’t book online. If you need help now: {URGENT_SHORT} Otherwise, your GP can help, or{' '}
-                  <Link to="/contact" className="font-semibold underline underline-offset-4">contact us</Link> to ask whether we can see you.
-                </p>
-              </div>
-            )}
-          </section>
-        )}
-
-        <section aria-labelledby="time-step" className="sheen-panel p-6 sm:p-8">
-          <h2 id="time-step" className="font-display text-2xl text-navy">
-            <span className="sr-only">Step {checks.length ? 3 : 2}: </span>Choose a date and time
-          </h2>
-          <p className="mt-2 text-[1.0625rem]">
-            You’ll see live availability in {system}, our secure online booking system, and the fee before you confirm. Times
-            are in <FactText fact={CLINIC.booking.timeZone} />.
-          </p>
-          {url ? (
-            ready ? (
-              <a id="scheduler-link" href={url} className="btn-navy mt-5 w-full sm:w-auto">
-                See available times
-              </a>
-            ) : (
-              <>
-                <button type="button" className="btn-navy mt-5 w-full opacity-60 sm:w-auto" aria-disabled="true" aria-describedby="scheduler-hint"
-                  onClick={() => document.getElementById('eligibility-step')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
-                  See available times
-                </button>
-                <p id="scheduler-hint" className="mt-2 text-base text-ink-muted">Confirm the points above first.</p>
-              </>
-            )
-          ) : (
-            <PreviewNote>Direct mode needs an approved scheduler link (CLINIC.booking.schedulerUrl).</PreviewNote>
-          )}
-          <p className="mt-4 text-base text-ink-muted">
-            The booking system opens in this tab. Your appointment is confirmed only when you see its confirmation and receive
-            its email.
           </p>
         </section>
       </div>
