@@ -116,9 +116,10 @@ export default function Appointments({ headingLevel = 'h3' }: { headingLevel?: '
       </div>
       {intro && (
         <article className="mt-5 rounded-2xl border border-dashed border-navy/40 bg-paper p-6">
-          <h3 className="font-display text-xl text-navy">Free introductory call</h3>
+          <h3 className="font-display text-xl text-navy">Not sure this is right for you?</h3>
           <p className="mt-2 text-base">
-            <FactText fact={A.introCall} format={(i) => `${i.minutes} minutes, ${i.priceGbp === 0 ? 'free' : gbp(i.priceGbp)}. ${i.purpose === 'administrative' ? 'An administrative call about how the service works, not a clinical consultation.' : 'A short clinical conversation.'} ${i.required ? 'Required before booking.' : 'Optional.'}`} />
+            <FactText fact={A.introCall} format={(i) => `An introductory call: ${i.minutes} minutes, ${i.priceGbp === 0 ? 'no charge' : gbp(i.priceGbp)}, for people who aren’t sure whether this service is right for them. ${i.required ? 'Required before booking.' : 'Optional.'}`} />{' '}
+            <Link to="/contact" className="text-link">Ask for a call</Link>
           </p>
         </article>
       )}

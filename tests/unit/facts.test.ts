@@ -38,14 +38,13 @@ describe('clinic config', () => {
       expect(fact.ask, path).toBeTruthy()
     }
   })
-  it('has no verified clinician identity facts (none were supplied by the owner)', () => {
-    for (const key of ['name', 'role', 'registration', 'portrait'] as const) {
-      expect(isVerified(CLINIC.clinician[key] as Fact<unknown>), key).toBe(false)
-    }
+  it('records who confirmed every verified fact', () => {
+    for (const { path, fact } of facts) if (isVerified(fact)) expect(fact.source, path).toBeTruthy()
   })
-  it('has no verified prices (no sample prices may reach the public site)', () => {
-    expect(isVerified(CLINIC.appointments.initial.priceGbp)).toBe(false)
-    expect(isVerified(CLINIC.appointments.followUp.priceGbp)).toBe(false)
+  it('uses the owner-confirmed prices (7 Dec 2026)', () => {
+    expect(CLINIC.appointments.initial.priceGbp.value).toBe(195)
+    expect(CLINIC.appointments.followUp.priceGbp.value).toBe(165)
+    expect(isVerified(CLINIC.clinician.portrait as Fact<unknown>)).toBe(false)
   })
   it('keeps interpretive report outputs and marketing email off', () => {
     expect(CLINIC.clinical.showSeverityBands).toBe(false)

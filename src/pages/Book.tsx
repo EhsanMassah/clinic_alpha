@@ -90,7 +90,14 @@ function DirectBooking({ isFollowUp, fromReport }: { isFollowUp: boolean; fromRe
           )}
           <p className="mt-4 text-[1.0625rem]">
             You’ll see live availability and the fee in {system}, our secure booking system, before you confirm. Times are in{' '}
-            <FactText fact={CLINIC.booking.timeZone} />.
+            <FactText fact={CLINIC.booking.timeZone} />. After you choose a time, we check the service is right for you
+            {canShow(CLINIC.booking.responseTime) && (
+              <>
+                {' '}
+                and reply <FactText fact={CLINIC.booking.responseTime} />
+              </>
+            )}{' '}
+            with a payment link. Your appointment is confirmed when you receive the booking confirmation email.
           </p>
           {eligibility && eligibility.length > 0 && (
             <p className="mt-3 text-[1.0625rem]">
@@ -443,7 +450,7 @@ export default function Book() {
                   <>
                     <li>We check the service is suitable and reply <FactText fact={CLINIC.booking.responseTime} />.</li>
                     <li>If it is, we send a link to choose a time. Nothing is reserved until you do.</li>
-                    <li>Payment: <FactText fact={CLINIC.appointments.paymentTiming} /></li>
+                    <li><FactText fact={CLINIC.appointments.paymentTiming} /></li>
                   </>
                 )}
               </ol>

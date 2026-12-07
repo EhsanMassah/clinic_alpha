@@ -48,7 +48,7 @@ export function AfterTapNote({ className = '' }: { className?: string }) {
       {canShow(a.paymentTiming) && (
         <>
           {' '}
-          Payment: <FactText fact={a.paymentTiming} />
+          <FactText fact={a.paymentTiming} />
         </>
       )}
     </p>

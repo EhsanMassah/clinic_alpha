@@ -9,7 +9,7 @@ Branch `rebuild/menopause-launch`. Nothing has been deployed, no ads have starte
 **Facts come from one place.** `src/config/clinic.ts` holds every fact about the clinic: clinician, fees, provider, policies and approvals. Each fact is marked `verified`, `draft` or `missing`.
 - Preview builds show drafts and gaps with visible marks.
 - Production builds show verified facts only.
-- `npm run release-check` fails while any essential fact is unverified. There are 36 of these today.
+- `npm run release-check` fails while any essential fact is unverified. There are 15 of these as of 7 Dec 2026.
 - No prices, names, titles or registration numbers were invented.
 
 **Booking tells the truth.** The site uses request mode, "Request an appointment", by default.
@@ -50,6 +50,30 @@ Branch `rebuild/menopause-launch`. Nothing has been deployed, no ads have starte
 - Tokens live in `tailwind.config.cjs` and the top of `src/styles/tailwind.css`. Contrast is checked by axe and Lighthouse (accessibility 100).
 
 **Accessibility.** WCAG 2.2 AA checks run on every route at 390 and 1440 px. The site has a skip link, one `main` and one H1 per page, a focus-trapped mobile menu, 44 px targets, and support for forced colours and reduced motion.
+
+## Update, 7 Dec 2026: owner answers applied
+
+The owner's answers sheet is applied to `src/config/clinic.ts`. Release blockers have gone down from 38 to 15.
+
+**Verified and now shown:**
+- **Clinician:** Mrs Zeinab Kalabi, Pharmacist prescriber, GPhC 2216936; speaks English.
+- **Fees and format:** first consultation £195, 45 minutes, online video. Follow-up £165, 20 minutes, video or telephone. Inclusions and extras for both are confirmed, and one appointment can be booked on its own.
+- **Appointment terms:** same clinician at follow-up; payment link after the suitability check; 24-hour cancellation; what happens if the service is unsuitable; plan within 48 hours (sent to the GP with consent).
+- **Service area and eligibility:** adults 18+ in the UK and the UAE.
+- **Contact:** info@clinicalpha.co.uk, phone +44 7774 705901, replies 9am to 6pm, 7 days a week.
+- **Operations:** reply within 1 working day; requests and messages kept for 1 month; replies to report emails are read.
+- **Intro call:** optional 15-minute call at no charge.
+- **Other:** questionnaire takes about 5 minutes; three FAQs answered.
+
+**Drafts:**
+- BMS training wording
+- Complaints wording
+- Urgent-wording approval (approver named, approval not recorded)
+- FAQ answers on follow-up and rescheduling
+
+**Still open:** see `MISSING_INFORMATION.csv`. Where the owner gave a partial answer, it now appears in the "Your answer" column.
+
+**Booking mode:** the sheet says "request", but the owner later asked for Pabau direct booking. Direct mode is kept, and the suitability check and payment link are described as happening after a time is chosen.
 
 ## Update, 7 Dec 2026: online booking
 

@@ -71,7 +71,7 @@ export default function Fees() {
             <div>
               <dt className="font-semibold">Can I book one appointment on its own?</dt>
               <dd className="mt-1">
-                <FactText fact={A.singleAppointmentAllowed} format={(yes) => (yes ? 'Yes. There is no programme or subscription to sign up to.' : 'No. Please see the programme details below.')} />
+                <FactText fact={A.singleAppointmentAllowed} format={(yes) => (yes ? 'Yes. You don’t have to sign up to a programme.' : 'No. Please see the programme details below.')} />
               </dd>
             </div>
             {canShow(A.programme) && (

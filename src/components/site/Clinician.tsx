@@ -109,7 +109,7 @@ function initials(name: string | null) {
   if (!name) return 'CA'
   return name
     .split(/\s+/)
-    .filter((part) => /^[A-Za-z]/.test(part))
+    .filter((part) => /^[A-Za-z]/.test(part) && !/^(mr|mrs|ms|miss|dr|prof)\.?$/i.test(part))
     .slice(0, 2)
     .map((part) => part[0].toUpperCase())
     .join('')

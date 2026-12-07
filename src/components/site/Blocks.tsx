@@ -30,7 +30,21 @@ export function NextSteps({ headingLevel: H = 'h3' }: { headingLevel?: 'h2' | 'h
   const steps =
     BOOKING_MODE === 'direct'
       ? [
-          { title: 'Choose a time', body: <>Pick a date and time that suits you in our booking system. You’ll see the fee, length and cancellation terms before you confirm.</> },
+          {
+            title: 'Choose a time',
+            body: (
+              <>
+                Pick a date and time that suits you in our booking system. We check the service is right for you
+                {canShow(CLINIC.booking.responseTime) && (
+                  <>
+                    {' '}
+                    and reply <FactText fact={CLINIC.booking.responseTime} />
+                  </>
+                )}
+                , then email a payment link and your booking confirmation.
+              </>
+            ),
+          },
           { title: 'Meet your clinician', body: <>A private online consultation with time to go through your symptoms, history and questions.</> },
           { title: 'Receive your plan', body: <AfterConsultation /> },
         ]

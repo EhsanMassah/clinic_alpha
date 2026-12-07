@@ -281,13 +281,13 @@ export function PatientInformation() {
       <ul>
         <li>
           Book online at <Link to="/book" className="text-link">book an appointment</Link>. You see live availability and the
-          fee before you confirm.
+          fee before you choose a time, and we then check the service is right for you.
         </li>
         <li>
           Fees, what they include and possible extra costs are on the <Link to="/fees" className="text-link">fees page</Link>.
         </li>
         <li>
-          Payment: <FactText fact={a.paymentTiming} />
+          <FactText fact={a.paymentTiming} />
         </li>
         <li>
           Cancelling and rescheduling: <FactText fact={a.cancellation} />{' '}

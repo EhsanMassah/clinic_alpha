@@ -32,7 +32,8 @@ test('no legacy claims, sample prices or old promotions in visible copy', async 
     await page.goto(route)
     await page.waitForLoadState('networkidle')
     expect(await page.locator('body').innerText(), route).not.toMatch(banned)
-    expect(await page.locator('body').innerText(), route).not.toMatch(/£\s?\d/) // no prices until verified
+    // Only the owner-confirmed prices may appear.
+    for (const price of (await page.locator('body').innerText()).match(/£\s?[\d,]+/g) ?? []) expect(['£195', '£165', '£360'], route).toContain(price)
   }
 })
 

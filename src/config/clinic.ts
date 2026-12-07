@@ -39,6 +39,8 @@ export type Fact<T> = {
   /** Campaigns that must be held until this is verified. */
   blocks: Campaign[]
   source?: string
+  /** What the owner has said so far about a fact that is still open (shown in the missing-information sheet). */
+  ownerAnswer?: string
 }
 
 const missing = <T>(f: Omit<Fact<T>, 'value' | 'status'>): Fact<T> => ({ value: null, status: 'missing', ...f })
@@ -89,7 +91,7 @@ export const CLINIC = {
       fallback: 'Hidden; release blocked',
       blocks: ['consultation-ads', 'report-ads'],
     }),
-    adminEmail: missing<string>({
+    adminEmail: verified("info@clinicalpha.co.uk", "Owner answers sheet, 7 Dec 2026", {
       essential: true,
       label: 'Administrative email address',
       ask: 'Which monitored inbox handles appointment and general enquiries, and who is responsible for it?',
@@ -97,7 +99,7 @@ export const CLINIC = {
       fallback: 'Contact form only; release blocked',
       blocks: ['consultation-ads', 'report-ads'],
     }),
-    phone: missing<string>({
+    phone: verified("+44 7774 705901", "Owner answers sheet, 7 Dec 2026", {
       essential: false,
       label: 'Telephone number',
       ask: 'Is there a phone number patients can call for administrative help? Hours?',
@@ -113,7 +115,7 @@ export const CLINIC = {
       fallback: 'Hidden',
       blocks: [],
     }),
-    openingHours: missing<string>({
+    openingHours: verified("9am to 6pm, 7 days a week", "Owner answers sheet, 7 Dec 2026", {
       essential: false,
       label: 'Administrative hours',
       ask: 'When are messages read and replied to (days and times)?',
@@ -121,14 +123,13 @@ export const CLINIC = {
       fallback: 'Hidden',
       blocks: [],
     }),
-    serviceArea: draft('Online video appointments for adults in the UK', {
+    serviceArea: verified("Online video appointments for adults aged 18 and over in the UK and the UAE", "Owner answers sheet, 7 Dec 2026", {
       essential: true,
       label: 'Service area and eligibility',
       ask: 'Which countries or regions do you accept patients from? Any age or other eligibility rules? Is anything in person in London?',
       usedIn: 'Homepage label, consultation page, booking terms, metadata',
       fallback: 'Preview shows a draft; release blocked',
       blocks: ['consultation-ads'],
-      source: 'Draft. The brief targets London, primarily online. Not confirmed.',
     }),
     regulatoryStatus: missing<string>({
       essential: true,
@@ -137,19 +138,20 @@ export const CLINIC = {
       usedIn: 'Footer, About page',
       fallback: 'Nothing stated; release blocked',
       blocks: ['consultation-ads', 'report-ads'],
+      ownerAnswer: "CQC registration fee about £5,000 (no decision yet on whether registration is required)",
     }),
   },
 
   clinician: {
-    name: missing<string>({
+    name: verified("Mrs Zeinab Kalabi", "Owner answers sheet, 7 Dec 2026", {
       essential: true,
       label: 'Clinician name',
-      ask: 'Preferred name exactly as patients should see it.',
+      ask: "Preferred name exactly as patients should see it. It must match the GPhC register entry (the sheet also gives \"Zeinab Kalabizadeh\").",
       usedIn: 'Homepage opening, About, consultation page, report follow-up, article bylines, Person structured data',
       fallback: 'Preview shows "[Clinician name]"; release blocked',
       blocks: ['consultation-ads', 'report-ads'],
     }),
-    role: missing<string>({
+    role: verified("Pharmacist prescriber", "Owner answers sheet, 7 Dec 2026", {
       essential: true,
       label: 'Exact professional role',
       ask: 'Exact professional title (e.g. "Pharmacist independent prescriber"). Do not infer from logos.',
@@ -157,7 +159,7 @@ export const CLINIC = {
       fallback: 'Preview shows "[Professional role]"; release blocked',
       blocks: ['consultation-ads', 'report-ads'],
     }),
-    registration: missing<{ body: string; number: string; url: string }>({
+    registration: verified({ body: 'GPhC', number: '2216936', url: 'https://www.pharmacyregulation.org/registers/pharmacist/2216936' }, "Owner answers sheet, 7 Dec 2026. Register link not checked automatically (the register refuses automated requests): open it once to confirm.", {
       essential: true,
       label: 'Professional registration (body, number, public register link)',
       ask: 'Regulator, registration number and the public register URL that shows it.',
@@ -172,16 +174,18 @@ export const CLINIC = {
       usedIn: 'Consultation page, About page, FAQ',
       fallback: 'Hidden; release blocked',
       blocks: ['consultation-ads'],
+      ownerAnswer: "A scope of practice protocol needs to be written",
     }),
-    training: missing<string[]>({
+    training: draft(["British Menopause Society (BMS) menopause specialist certificate"], {
       essential: false,
       label: 'Relevant training and memberships',
       ask: 'Relevant menopause training, with dates. Memberships stated exactly as the body allows.',
       usedIn: 'About page',
       fallback: 'Hidden',
       blocks: [],
+      source: "Owner answers sheet, 7 Dec 2026: \"BMS menopause specialist certificate\". Confirm the exact certificate title and date as BMS allows it to be stated.",
     }),
-    languages: missing<string[]>({
+    languages: verified(["English"], "Owner answers sheet, 7 Dec 2026", {
       essential: false,
       label: 'Languages',
       ask: 'Languages consultations can be held in.',
@@ -217,7 +221,7 @@ export const CLINIC = {
 
   appointments: {
     initial: {
-      priceGbp: missing<number>({
+      priceGbp: verified(195, "Owner answers sheet, 7 Dec 2026", {
         essential: true,
         label: 'First consultation price',
         ask: 'Exact price of the first consultation. Fixed or variable?',
@@ -225,16 +229,15 @@ export const CLINIC = {
         fallback: 'Preview shows "£[fee]"; release blocked',
         blocks: ['consultation-ads', 'report-ads'],
       }),
-      durationMinutes: draft(45, {
+      durationMinutes: verified(45, "Owner answers sheet, 7 Dec 2026", {
         essential: true,
         label: 'First consultation length',
         ask: 'The old site said 45 minutes. Is that still right?',
         usedIn: 'Homepage, fees, consultation page, booking',
         fallback: 'Preview shows draft 45; release blocked',
         blocks: ['consultation-ads'],
-        source: 'Old How it works page',
       }),
-      format: draft('Online video', {
+      format: verified("Online video", "Owner answers sheet, 7 Dec 2026", {
         essential: true,
         label: 'First consultation format',
         ask: 'Video, phone, in person? Which video platform?',
@@ -242,23 +245,15 @@ export const CLINIC = {
         fallback: 'Preview shows draft; release blocked',
         blocks: ['consultation-ads'],
       }),
-      inclusions: draft(
-        [
-          'Time to go through your symptoms, history and questions',
-          'Discussion of options and an agreed plan',
-          'A written summary after the appointment',
-        ],
-        {
-          essential: true,
-          label: 'What the first consultation includes',
-          ask: 'Confirm exactly what is included (written plan? GP letter? any follow-up messages?).',
-          usedIn: 'Fees, consultation page',
-          fallback: 'Preview shows draft list; release blocked',
-          blocks: ['consultation-ads'],
-          source: 'Draft based on old How it works page',
-        }
-      ),
-      extras: missing<string[]>({
+      inclusions: verified(["Time to go through your symptoms, history and questions", "Discussion of options and an agreed plan", "A written summary after the appointment, sent to you by email"], "Owner answers sheet, 7 Dec 2026", {
+        essential: true,
+        label: 'What the first consultation includes',
+        ask: 'Confirm exactly what is included (written plan? GP letter? any follow-up messages?).',
+        usedIn: 'Fees, consultation page',
+        fallback: 'Preview shows draft list; release blocked',
+        blocks: ['consultation-ads'],
+      }),
+      extras: verified(["Blood tests: recommended only if needed, at extra cost", "Prescriptions: no charge for writing a prescription, if one is appropriate", "Medicines: paid to the pharmacy that supplies them, so the cost depends on the pharmacy", "Referral to other professionals when needed"], "Owner answers sheet, 7 Dec 2026", {
         essential: true,
         label: 'Predictable extra costs',
         ask: 'Blood tests, prescriptions, medicines, letters: available? included? separately charged (how much)? outside scope?',
@@ -268,7 +263,7 @@ export const CLINIC = {
       }),
     } as Appointment,
     followUp: {
-      priceGbp: missing<number>({
+      priceGbp: verified(165, "Owner answers sheet, 7 Dec 2026", {
         essential: true,
         label: 'Follow-up appointment price',
         ask: 'Exact price of a follow-up (review) appointment.',
@@ -276,7 +271,7 @@ export const CLINIC = {
         fallback: 'Preview shows "£[fee]"; release blocked',
         blocks: ['consultation-ads'],
       }),
-      durationMinutes: missing<number>({
+      durationMinutes: verified(20, "Owner answers sheet, 7 Dec 2026", {
         essential: true,
         label: 'Follow-up length',
         ask: 'How long is a follow-up?',
@@ -284,7 +279,7 @@ export const CLINIC = {
         fallback: 'Preview shows a marked gap; release blocked',
         blocks: ['consultation-ads'],
       }),
-      format: draft('Online video', {
+      format: verified("Online video or telephone", "Owner answers sheet, 7 Dec 2026", {
         essential: false,
         label: 'Follow-up format',
         ask: 'Video, phone?',
@@ -292,7 +287,7 @@ export const CLINIC = {
         fallback: 'Hidden',
         blocks: [],
       }),
-      inclusions: missing<string[]>({
+      inclusions: verified(["A review of your symptoms", "A review of your treatment"], "Owner answers sheet, 7 Dec 2026", {
         essential: false,
         label: 'What a follow-up includes',
         ask: 'What happens at a review?',
@@ -300,7 +295,7 @@ export const CLINIC = {
         fallback: 'Hidden',
         blocks: [],
       }),
-      extras: missing<string[]>({
+      extras: verified(["No extra cost, unless a blood test is needed"], "Owner answers sheet, 7 Dec 2026", {
         essential: false,
         label: 'Follow-up extras',
         ask: 'Any extra costs specific to follow-ups?',
@@ -309,7 +304,7 @@ export const CLINIC = {
         blocks: [],
       }),
     } as Appointment,
-    introCall: missing<{ minutes: number; priceGbp: number; purpose: 'administrative' | 'clinical'; required: boolean }>({
+    introCall: verified({ minutes: 15, priceGbp: 0, purpose: 'administrative' as const, required: false }, "Owner answers sheet, 7 Dec 2026: optional 15-minute call for people unsure whether the service is right for them", {
       essential: false,
       label: 'Free introductory call',
       ask: 'Does the free 15-minute call still exist? Is it administrative or clinical, optional or required?',
@@ -324,8 +319,9 @@ export const CLINIC = {
       usedIn: 'Fees',
       fallback: 'Not offered on the site; fees page says one appointment can be booked on its own only once confirmed',
       blocks: [],
+      ownerAnswer: "An optional programme is offered (price and terms not given yet)",
     }),
-    singleAppointmentAllowed: missing<boolean>({
+    singleAppointmentAllowed: verified(true, "Owner answers sheet, 7 Dec 2026", {
       essential: true,
       label: 'Can patients book one appointment without a programme?',
       ask: 'Yes or no.',
@@ -333,7 +329,7 @@ export const CLINIC = {
       fallback: 'Preview shows a marked gap; release blocked',
       blocks: ['consultation-ads'],
     }),
-    continuity: missing<string>({
+    continuity: verified("Follow-up appointments are with the same clinician you saw at your first consultation.", "Owner answers sheet, 7 Dec 2026", {
       essential: true,
       label: 'Who handles follow-up',
       ask: 'Will patients see the same clinician at follow-up? Who covers absence?',
@@ -341,7 +337,7 @@ export const CLINIC = {
       fallback: 'Preview shows a marked gap; release blocked',
       blocks: ['consultation-ads'],
     }),
-    paymentTiming: missing<string>({
+    paymentTiming: verified("After we’ve checked the service is right for you, we email you a payment link, followed by your booking confirmation.", "Owner answers sheet, 7 Dec 2026", {
       essential: true,
       label: 'When payment is taken',
       ask: 'When and how is payment taken (at booking, after suitability check, after the appointment)?',
@@ -349,7 +345,7 @@ export const CLINIC = {
       fallback: 'Preview shows a marked gap; release blocked',
       blocks: ['consultation-ads'],
     }),
-    cancellation: missing<string>({
+    cancellation: verified("Give at least 24 hours’ notice to cancel or reschedule for a full refund. Missed appointments are not refunded.", "Owner answers sheet, 7 Dec 2026", {
       essential: true,
       label: 'Cancellation and rescheduling terms',
       ask: 'Notice period, refunds, rescheduling, no-shows.',
@@ -357,7 +353,7 @@ export const CLINIC = {
       fallback: 'Preview shows a marked gap; release blocked',
       blocks: ['consultation-ads'],
     }),
-    unsuitableOutcome: missing<string>({
+    unsuitableOutcome: verified("We send you short, personal guidance with other options and support, and refund anything you have paid.", "Owner answers sheet, 7 Dec 2026", {
       essential: true,
       label: 'What happens if the service is unsuitable',
       ask: 'If the suitability check says no, what does the person get (signposting, refund)?',
@@ -365,7 +361,7 @@ export const CLINIC = {
       fallback: 'Preview shows a marked gap; release blocked',
       blocks: ['consultation-ads'],
     }),
-    afterConsultation: missing<string>({
+    afterConsultation: verified("Within 48 hours you receive a detailed written summary and plan, including any recommended treatment and blood tests. With your consent, we send it to your GP too.", "Owner answers sheet, 7 Dec 2026", {
       essential: true,
       label: 'How the plan arrives and GP communication',
       ask: 'What do patients receive after the appointment and when? Do you write to the GP (with consent)?',
@@ -409,23 +405,14 @@ export const CLINIC = {
       fallback: 'n/a',
       blocks: [],
     }),
-    eligibility: draft(
-      [
-        'are 18 or over',
-        'live in the UK',
-        'can join a video call from somewhere private',
-        'don’t need urgent or emergency care',
-      ],
-      {
-        essential: true,
-        label: 'Eligibility checks before booking',
-        ask: 'Confirm who can book online (age, where they live, anything that means they should not book, e.g. pregnancy or symptoms that need urgent care). Does the Pabau booking form ask its own screening questions?',
-        usedIn: '/book (stated beside the booking button; nothing to tick), patient information',
-        fallback: 'Preview shows these drafts; release blocked',
-        blocks: ['consultation-ads'],
-        source: 'Draft based on the service area draft and urgent-care signposting',
-      }
-    ),
+    eligibility: verified(["are 18 or over", "live in the UK or the UAE", "can join a video call from somewhere private", "don’t need urgent or emergency care"], "Owner answers sheet, 7 Dec 2026 (age and countries); the last two points restate the online format and urgent-care signposting", {
+      essential: true,
+      label: 'Eligibility checks before booking',
+      ask: 'Confirm who can book online (age, where they live, anything that means they should not book, e.g. pregnancy or symptoms that need urgent care). Does the Pabau booking form ask its own screening questions?',
+      usedIn: '/book (stated beside the booking button; nothing to tick), patient information',
+      fallback: 'Preview shows these drafts; release blocked',
+      blocks: ['consultation-ads'],
+    }),
     /**
      * Availability line on the consultation page. The owner asked for it on 7 Dec 2026.
      * It must stay true: set status to 'missing' (or value to null) whenever the scheduler has no
@@ -439,7 +426,7 @@ export const CLINIC = {
       fallback: 'Hidden',
       blocks: [],
     }),
-    responseTime: missing<string>({
+    responseTime: verified("within 1 working day", "Owner answers sheet, 7 Dec 2026", {
       essential: true,
       label: 'Response time for requests',
       ask: 'How quickly will someone reply to an appointment request (e.g. "within 2 working days")?',
@@ -447,7 +434,7 @@ export const CLINIC = {
       fallback: 'Preview shows a marked gap; release blocked',
       blocks: ['consultation-ads'],
     }),
-    responsiblePerson: missing<string>({
+    responsiblePerson: verified("Clinical screening: Zeinab Kalabizadeh. Administration: the admin team.", "Owner answers sheet, 7 Dec 2026", {
       essential: true,
       label: 'Person responsible for the request inbox',
       ask: 'Who receives and replies to requests, and who covers absence?',
@@ -481,8 +468,9 @@ export const CLINIC = {
       usedIn: 'Questionnaire privacy notice, privacy page',
       fallback: 'Notice says retention is being confirmed; release blocked',
       blocks: ['report-ads'],
+      ownerAnswer: "Unknown",
     }),
-    requestRetention: missing<string>({
+    requestRetention: verified("Appointment requests and contact messages are kept for 1 month, then deleted by our admin team.", "Owner answers sheet, 7 Dec 2026", {
       essential: true,
       label: 'Retention of appointment requests and contact messages',
       ask: 'How long are appointment requests and contact messages kept (inbox and Redis), and who deletes them?',
@@ -490,7 +478,7 @@ export const CLINIC = {
       fallback: 'Release blocked',
       blocks: ['consultation-ads'],
     }),
-    replyMonitoring: missing<string>({
+    replyMonitoring: verified("If you reply to a report email, our admin team reads it and passes it to the right clinician. Replies are not monitored for urgent medical issues.", "Owner answers sheet, 7 Dec 2026", {
       essential: true,
       label: 'Are replies to report emails read?',
       ask: 'If someone replies to their report email, does anyone read it? (Set REPORT_REPLY_TO accordingly.)',
@@ -514,13 +502,14 @@ export const CLINIC = {
       fallback: 'Bracketed note; release blocked',
       blocks: ['consultation-ads'],
     }),
-    complaints: missing<string>({
+    complaints: draft("Please make your complaint in writing, by email to info@clinicalpha.co.uk or by post. It will be handled under our complaints procedure, including timescales.", {
       essential: true,
       label: 'Complaints process',
       ask: 'How to complain, who handles it, timescales, and the independent body to escalate to.',
       usedIn: 'Complaints page, footer',
       fallback: 'Draft page marked for review; release blocked',
       blocks: ['consultation-ads', 'report-ads'],
+      source: "Owner answers sheet, 7 Dec 2026: \"in writing via email or post, timeline as per complaints SOP\". Needs the SOP timescales, postal address and independent escalation body.",
     }),
     policiesApproved: missing<boolean>({
       essential: true,
@@ -529,17 +518,19 @@ export const CLINIC = {
       usedIn: 'Policy pages',
       fallback: 'Pages show "draft for review" in preview; release blocked',
       blocks: ['consultation-ads', 'report-ads'],
+      ownerAnswer: "SOPs need to be written for privacy, cookies, complaints, booking terms and accessibility",
     }),
   },
 
   clinical: {
-    urgentSignpostingApproved: missing<boolean>({
+    urgentSignpostingApproved: draft(true, {
       essential: true,
       label: 'Urgent-care and escalation wording approved by a clinician',
       ask: 'A clinician to approve the urgent-help wording in the questionnaire, report, footer and booking pages.',
       usedIn: 'Questionnaire, report, footer, booking',
       fallback: 'Current NHS-aligned wording shown, marked as pending clinical review in preview; release blocked',
       blocks: ['consultation-ads', 'report-ads'],
+      source: "Owner answers sheet, 7 Dec 2026 names Zeinab Kalabi as the approving clinician. Record her approval (and date) to verify.",
     }),
     questionnaireApproved: missing<boolean>({
       essential: true,
@@ -548,6 +539,7 @@ export const CLINIC = {
       usedIn: 'Questionnaire and report',
       fallback: 'Report shows self-reported answers and MRS item scores only; release blocked for report ads',
       blocks: ['report-ads'],
+      ownerAnswer: "Question asked: what is the MRS?",
     }),
     mrsPermission: missing<string>({
       essential: true,
@@ -572,14 +564,13 @@ export const CLINIC = {
   },
 
   assessment: {
-    estimatedMinutes: draft(5, {
+    estimatedMinutes: verified(5, "Owner answers sheet, 7 Dec 2026", {
       essential: false,
       label: 'Questionnaire completion time',
       ask: 'Time five volunteers completing it on a phone, then confirm the figure.',
       usedIn: 'Questionnaire intro, homepage report panel',
       fallback: 'Hidden in production until tested',
       blocks: [],
-      source: 'Old site said 5 minutes; untested',
     }),
   },
 
@@ -587,18 +578,23 @@ export const CLINIC = {
   faqs: [
     {
       question: 'Can I book if I’m not sure whether this is perimenopause?',
-      answer: draft(
+      answer: verified(
         'Yes. Many people come because something has changed and they are not sure why. The first appointment is time to talk it through, including other possible causes.',
+        'Owner answers sheet, 7 Dec 2026',
         { essential: false, label: 'FAQ: unsure if perimenopause', ask: 'Approve or edit.', usedIn: 'Consultation page FAQ', fallback: 'Hidden', blocks: [] }
       ),
     },
     {
       question: 'Do I need a referral from my GP?',
-      answer: missing<string>({ essential: false, label: 'FAQ: referral', ask: 'Is a referral needed? Do you need GP details?', usedIn: 'Consultation page FAQ', fallback: 'Hidden', blocks: [] }),
+      answer: verified('No. You don’t need a referral to book a consultation.', 'Owner answers sheet, 7 Dec 2026', { essential: false, label: 'FAQ: referral', ask: 'Is a referral needed? Do you need GP details?', usedIn: 'Consultation page FAQ', fallback: 'Hidden', blocks: [] }),
     },
     {
       question: 'Do I need blood test results beforehand?',
-      answer: missing<string>({ essential: false, label: 'FAQ: tests beforehand', ask: 'What should people bring or have done first?', usedIn: 'Consultation page FAQ', fallback: 'Hidden', blocks: [] }),
+      answer: verified(
+        'No. Before your appointment, we ask you to complete a pre-consultation questionnaire. If blood tests would help, your clinician will recommend them.',
+        'Owner answers sheet, 7 Dec 2026: "pre-consultation questionnaire"; blood tests are recommended if needed',
+        { essential: false, label: 'FAQ: tests beforehand', ask: 'What should people bring or have done first?', usedIn: 'Consultation page FAQ', fallback: 'Hidden', blocks: [] }
+      ),
     },
     {
       question: 'Can I discuss care I already have, such as HRT from my GP?',
@@ -606,11 +602,11 @@ export const CLINIC = {
     },
     {
       question: 'Who will I see at follow-up?',
-      answer: missing<string>({ essential: false, label: 'FAQ: continuity', ask: 'Approve an answer.', usedIn: 'Consultation page FAQ', fallback: 'Hidden', blocks: [] }),
+      answer: draft('The same clinician you saw at your first consultation.', { essential: false, label: 'FAQ: continuity', ask: 'Approve this answer (written from the continuity answer).', usedIn: 'Consultation page FAQ', fallback: 'Hidden', blocks: [], source: 'Drafted from the owner answer on continuity' }),
     },
     {
       question: 'Can I reschedule?',
-      answer: missing<string>({ essential: false, label: 'FAQ: rescheduling', ask: 'Approve an answer consistent with cancellation terms.', usedIn: 'Consultation page FAQ', fallback: 'Hidden', blocks: [] }),
+      answer: draft('Yes. Give at least 24 hours’ notice to reschedule or cancel for a full refund. Missed appointments are not refunded.', { essential: false, label: 'FAQ: rescheduling', ask: 'Approve this answer (written from the cancellation terms).', usedIn: 'Consultation page FAQ', fallback: 'Hidden', blocks: [], source: 'Drafted from the owner answer on cancellation' }),
     },
   ] as FaqItem[],
 

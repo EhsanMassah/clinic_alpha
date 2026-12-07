@@ -42,7 +42,7 @@ export default function Contact() {
             {canShow(p.phone) && (
               <div>
                 <dt className="font-semibold">Phone</dt>
-                <dd><FactText fact={p.phone} /></dd>
+                <dd><FactText fact={p.phone} format={(n) => <a className="text-link" href={`tel:${n.replace(/\s/g, '')}`}>{n}</a>} /></dd>
               </div>
             )}
             {showWhatsapp && (

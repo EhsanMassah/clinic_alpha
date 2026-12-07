@@ -19,7 +19,7 @@ const table = (rows) =>
     '| Config key | Decision needed | Where the answer goes | Safe fallback now | Blocks campaign |',
     '|---|---|---|---|---|',
     ...rows.map(({ path, fact }) =>
-      `| \`${path}\`${fact.status === 'draft' ? ' (draft)' : ''} | **${cell(fact.label)}.** ${cell(fact.ask)} | ${cell(fact.usedIn)} | ${cell(fact.fallback)} | ${blocks(fact)} |`
+      `| \`${path}\`${fact.status === 'draft' ? ' (draft)' : ''} | **${cell(fact.label)}.** ${cell(fact.ask)}${fact.ownerAnswer ? ` *Answer so far: ${cell(fact.ownerAnswer)}*` : fact.status === 'draft' && fact.source ? ` *Note: ${cell(fact.source)}*` : ''} | ${cell(fact.usedIn)} | ${cell(fact.fallback)} | ${blocks(fact)} |`
     ),
   ].join('\n')
 
