@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { CLINIC } from '../config/clinic'
 import { BOOKING_MODE, FactText, IS_PREVIEW, PreviewNote, canShow, factValue } from '../config/facts'
 import { usePageMetadata, routeMeta } from '../hooks/usePageMetadata'
@@ -170,16 +170,14 @@ function DirectBooking({ isFollowUp, fromReport }: { isFollowUp: boolean; fromRe
  * The server re-checks everything and refuses native bookings when the engine is off.
  */
 function NativeRoute({ isFollowUp, fromReport }: { isFollowUp: boolean; fromReport: boolean }) {
-  const unavailable = () => (
-    <div className="mt-8 glass-card p-6 sm:p-8 text-[1.0625rem]">
-      <h2 className="font-display text-2xl text-navy">No online times available right now</h2>
-      <p className="mt-2">
-        <Link to={`/book?via=request${isFollowUp ? '&type=follow-up' : ''}`} className="text-link">Send us a request</Link> with the times you’re
-        usually free and we’ll get back to you.
-      </p>
-      <AlternativeContact />
-    </div>
-  )
+  const [params] = useSearchParams()
+  function unavailable(type: 'new' | 'follow-up') {
+    const request = new URLSearchParams(params)
+    request.set('via', 'request')
+    if (type === 'follow-up') request.set('type', type)
+    else request.delete('type')
+    return <Navigate replace to={{ pathname: '/book', search: request.toString() }} />
+  }
   return (
     <div className="mt-2 grid gap-10 lg:grid-cols-[1.3fr_0.7fr]">
       <React.Suspense fallback={<p role="status" className="mt-8">Loading available times…</p>}>
@@ -225,7 +223,7 @@ export default function Book() {
   const viaRequest = params.get('via') === 'request'
   const useNative = !viaRequest && (engine === 'native' || (engine === 'pilot' && params.get('via') === 'pilot'))
   /** Direct mode offers the request form only as a fallback for people who can't find a time. */
-  const useScheduler = !useNative && BOOKING_MODE === 'direct' && !viaRequest
+  const useScheduler = (engine === 'legacy' || engine === 'pilot') && !useNative && BOOKING_MODE === 'direct' && !viaRequest
   const fromReport = params.get('from') === 'report'
   const [form, setForm] = useState<Form>({ ...EMPTY, type: initialType })
   const [errors, setErrors] = useState<FieldErrors>({})

@@ -1,18 +1,18 @@
 /**
  * Which booking route is live, as decided by the server (BOOKING_ENGINE): Pabau ("legacy"),
  * native booking for approved testers ("pilot") or native booking for everyone ("native").
- * Falls back to legacy if the server can't be reached, so the Pabau route always works.
+ * Keep patients on the clinic request form if the server cannot identify the booking route.
  */
 import { useEffect, useState } from 'react'
 
-export type Engine = 'legacy' | 'pilot' | 'native'
+export type Engine = 'legacy' | 'pilot' | 'native' | 'request'
 
 let cached: Promise<Engine> | null = null
 
 export function fetchEngine(): Promise<Engine> {
   cached ??= fetch('/api/v1/booking/config', { credentials: 'same-origin', cache: 'no-store' })
     .then((r) => (r.ok ? r.json() : null))
-    .then((d: { engine?: string } | null) => (d?.engine === 'native' || d?.engine === 'pilot' ? d.engine : 'legacy'))
+    .then((d: { engine?: string } | null) => (d?.engine === 'native' || d?.engine === 'pilot' || d?.engine === 'legacy' ? d.engine : 'request'))
     .catch(() => 'legacy' as Engine)
   return cached
 }
@@ -103,7 +103,7 @@ export function useAvailableThisWeek(): boolean | null {
   const [answer, setAnswer] = useState<boolean | null>(null)
   useEffect(() => {
     if (engine === null) return
-    if (engine !== 'native') return setAnswer(true)
+    if (engine !== 'native') return setAnswer(engine !== 'request')
     let live = true
     void fetchAvailability('new').then((a) => {
       if (!live) return

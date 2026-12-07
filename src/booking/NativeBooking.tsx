@@ -25,7 +25,7 @@ const dayLabel = (date: string) => {
   }
 }
 
-export default function NativeBooking({ initialType, fromReport, onUnavailable }: { initialType: Type; fromReport: boolean; onUnavailable: () => React.ReactNode }) {
+export default function NativeBooking({ initialType, fromReport, onUnavailable }: { initialType: Type; fromReport: boolean; onUnavailable: (type: Type) => React.ReactNode }) {
   const [type, setType] = useState<Type>(initialType)
   const [data, setData] = useState<Availability | null | 'loading'>('loading')
   const [week, setWeek] = useState(0)
@@ -176,7 +176,7 @@ export default function NativeBooking({ initialType, fromReport, onUnavailable }
         Loading available times…
       </p>
     )
-  if (!data || !data.configured || !days.some((d) => d.times.length)) return <>{onUnavailable()}</>
+  if (!data || !data.configured || !days.some((d) => d.times.length)) return <>{onUnavailable(type)}</>
 
   const service = data.service!
   const eligibility = type === 'new' ? factValue(CLINIC.booking.eligibility) : null
