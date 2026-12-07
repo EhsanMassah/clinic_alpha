@@ -8,7 +8,6 @@ import LiquidBackground from './components/LiquidBackground'
 import ConsentBanner from './components/ConsentBanner'
 import { StickyAppointmentBar } from './components/site/Blocks'
 import { trackPageView } from './privacy/analytics'
-import { IS_PREVIEW } from './config/facts'
 
 const Consultation = lazy(() => import('./pages/Consultation'))
 const Fees = lazy(() => import('./pages/Fees'))
@@ -44,11 +43,6 @@ export default function App() {
     <div className="flex min-h-screen flex-col">
       <LiquidBackground />
       <SkipToContent />
-      {IS_PREVIEW && (
-        <div className="no-print bg-[#5c3b00] px-4 py-1.5 text-center text-sm font-semibold text-white">
-          Preview build: not for public use. Marked items are unverified.
-        </div>
-      )}
       <Header />
       <RouteEffects />
       <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
