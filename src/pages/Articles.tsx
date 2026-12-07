@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import { routeMeta, usePageMetadata } from '../hooks/usePageMetadata'
 import { useContentfulArticles } from '../hooks/useContentfulArticles'
 import { isApproved, isListable } from '../content/articles'
-import { IS_PREVIEW } from '../config/facts'
 import { PageIntro } from '../components/site/Blocks'
 import TagFilter from '../components/TagFilter'
 
@@ -20,18 +19,12 @@ export default function Articles() {
       <PageIntro eyebrow="Articles" title="Menopause articles">
         <p>Plain-language guides, written and clinically reviewed, with sources.</p>
       </PageIntro>
-      {IS_PREVIEW && listable.some((a) => !isApproved(a)) && (
-        <p className="preview-note">
-          <strong>Preview only.</strong> Articles marked “Held” are awaiting clinical review and are hidden in production.
-        </p>
-      )}
       {loading && <p className="mt-8" role="status">Loading articles…</p>}
       {!loading && !listable.length && (
         <div className="mt-10 glass-card p-6 text-[1.0625rem]">
-          <p>New articles are being reviewed and will appear here soon.</p>
-          <p className="mt-3">
-            In the meantime, the <Link to="/menopause-assessment" className="text-link">free symptom report</Link> can help
-            you prepare for a conversation with your GP or with us.
+          <p>
+            The <Link to="/menopause-assessment" className="text-link">free symptom report</Link> can help you prepare for a
+            conversation with your GP or with us.
           </p>
         </div>
       )}

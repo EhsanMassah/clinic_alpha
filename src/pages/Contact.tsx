@@ -15,9 +15,7 @@ export default function Contact() {
 
   return (
     <div className="container-site py-10 sm:py-14">
-      <PageIntro eyebrow="Contact" title="Contact the clinic">
-        <p>Choose the route that matches what you need.</p>
-      </PageIntro>
+      <PageIntro eyebrow="Contact" title="Contact the clinic" />
 
       <div className="mt-10 grid gap-6 md:grid-cols-2">
         <section aria-labelledby="appt-help" className="sheen-panel p-6 sm:p-8">
@@ -47,7 +45,7 @@ export default function Contact() {
             )}
             {showWhatsapp && (
               <div>
-                <dt className="font-semibold">WhatsApp (an additional route for practical questions)</dt>
+                <dt className="font-semibold">WhatsApp</dt>
                 <dd>
                   <FactText fact={p.whatsapp} format={(n) => (
                     <a className="text-link" href={`https://wa.me/${n}`} target="_blank" rel="noopener noreferrer">
@@ -55,8 +53,8 @@ export default function Contact() {
                     </a>
                   )} />
                   <p className="mt-1 text-base text-ink-muted">
-                    Optional. Please don’t send symptoms, medical history or reports by WhatsApp. Use it only for practical
-                    questions such as appointment times.
+                    For practical questions such as appointment times. Please don’t send symptoms, medical history or reports
+                    by WhatsApp.
                   </p>
                 </dd>
               </div>

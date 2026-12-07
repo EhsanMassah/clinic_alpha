@@ -1,7 +1,7 @@
 import React from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { CLINIC, type FaqItem } from '../../config/clinic'
-import { BOOKING_LABEL, BOOKING_MODE, FactText, IS_PREVIEW, canShow, isVerified } from '../../config/facts'
+import { BOOKING_LABEL, BOOKING_MODE, FactText, canShow, isVerified } from '../../config/facts'
 
 /** Page opening used on inner pages: one H1, short intro. */
 export function PageIntro({ eyebrow, title, children }: { eyebrow?: string; title: string; children?: React.ReactNode }) {
@@ -175,11 +175,8 @@ export function StickyAppointmentBar() {
   )
 }
 
-export function DraftBanner({ what }: { what: string }) {
-  if (!IS_PREVIEW) return null
-  return (
-    <p className="preview-note">
-      <strong>Preview only.</strong> {what}
-    </p>
-  )
+/** Internal review notes are never shown to visitors; see docs/launch/OWNER_CHECKLIST.md. */
+export function DraftBanner(props: { what: string }) {
+  void props
+  return null
 }

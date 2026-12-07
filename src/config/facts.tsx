@@ -49,13 +49,10 @@ export function FactText<T>({ fact, format }: { fact: Fact<T>; format?: (value: 
 }
 
 /** Block-level preview notice for whole sections awaiting facts or approval. */
-export function PreviewNote({ children }: { children: React.ReactNode }) {
-  if (!IS_PREVIEW) return null
-  return (
-    <p className="preview-note" role="note">
-      <strong>Preview only.</strong> {children}
-    </p>
-  )
+export function PreviewNote(props: { children: React.ReactNode }) {
+  void props
+  // Internal review notes are kept in the code and the owner checklist, never shown to visitors.
+  return null
 }
 
 export const gbp = (value: number) => `£${value.toLocaleString('en-GB')}`

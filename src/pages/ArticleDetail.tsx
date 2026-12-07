@@ -5,7 +5,6 @@ import { useStructuredData } from '../hooks/useStructuredData'
 import seo from '../config/seo.json'
 import { useContentfulArticle } from '../hooks/useContentfulArticles'
 import { isApproved } from '../content/articles'
-import { IS_PREVIEW } from '../config/facts'
 import ReportPanel from '../components/site/ReportPanel'
 
 /** Held articles keep their URL (inbound links still work) but show a review notice and are noindexed. */
@@ -88,11 +87,6 @@ export default function ArticleDetail() {
   return (
     <div className="container-site py-10 sm:py-14">
       <article className="mx-auto max-w-[46rem]">
-        {IS_PREVIEW && !approved && (
-          <p className="preview-note">
-            <strong>Preview only: held for clinical review.</strong> {article.review.note} Production shows a “being reviewed” page at this URL.
-          </p>
-        )}
         <p className="eyebrow"><Link to="/articles" className="hover:underline">Articles</Link></p>
         <h1 className="mt-2 font-display text-[2.15rem] leading-[1.12] text-navy sm:text-[2.6rem]">{article.title}</h1>
         {approved && (

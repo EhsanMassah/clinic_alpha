@@ -9,7 +9,7 @@ const ENQUIRY_TYPES = [
   { id: 'business', label: 'Business or partnership enquiry' },
   { id: 'press', label: 'Press or media' },
   { id: 'website', label: 'A problem with the website' },
-  { id: 'other', label: 'Something else (administrative)' },
+  { id: 'other', label: 'Something else' },
 ]
 
 /** Administrative enquiries only. No marketing sign-up is needed to get a reply. */

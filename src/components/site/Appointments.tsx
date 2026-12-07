@@ -1,7 +1,7 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
 import { CLINIC, type Appointment, type Fact } from '../../config/clinic'
-import { FOLLOW_UP_LABEL, FactText, IS_PREVIEW, PendingMark, canShow, factValue, gbp, isVerified } from '../../config/facts'
+import { FOLLOW_UP_LABEL, FactText, PendingMark, canShow, factValue, gbp, isVerified } from '../../config/facts'
 import { BookingButton } from './Offer'
 
 const A = CLINIC.appointments
@@ -128,11 +128,6 @@ export default function Appointments({ headingLevel = 'h3' }: { headingLevel?: '
           Full fees, example costs and terms
         </Link>
       </p>
-      {IS_PREVIEW && !isVerified(A.initial.priceGbp) && (
-        <p className="preview-note">
-          <strong>Preview only.</strong> Prices are not yet confirmed. Marked values are drafts from the old site; red marks are missing.
-        </p>
-      )}
     </div>
   )
 }
