@@ -1,5 +1,6 @@
 /** Sign-in, two-factor, authenticator enrolment and set-password screens for staff. */
 import React, { useEffect, useState } from 'react'
+import { QRCodeSVG } from 'qrcode.react'
 import { auth, type Me } from './api'
 import { Card, ErrorBox, Field, Logo, StepHeading } from './ui'
 
@@ -140,12 +141,26 @@ export function EnrolMfa({ me, onDone, onSignOut }: { me: Me; onDone: () => void
       ) : !saved ? (
         <div className="mt-5 text-base">
           <h2 className="text-lg font-semibold">1. Add Clinic Alpha to your app</h2>
-          <p className="mt-2">
-            On this phone: <a className="text-link" href={setup.uri}>open in your authenticator app</a>. Or choose “enter a setup key” in the app and type:
+          <p className="mt-2">In your authenticator app, add an account and choose Scan a QR code.</p>
+          <QRCodeSVG
+            value={setup.uri}
+            size={256}
+            level="M"
+            marginSize={4}
+            title="Scan to add Clinic Alpha to your authenticator app"
+            className="mx-auto my-4 block h-auto max-w-full"
+            style={{ forcedColorAdjust: 'none' }}
+          />
+          <p>
+            Using the same phone? <a className="text-link" href={setup.uri}>Open in your authenticator app</a>.
           </p>
-          <p className="mt-2 break-all rounded-lg bg-paper p-3 font-mono text-lg tracking-wider" aria-label={`Setup key ${setup.secret.split('').join(' ')}`}>
-            {setup.secret.match(/.{1,4}/g)?.join(' ')}
-          </p>
+          <details className="mt-3">
+            <summary className="cursor-pointer text-link">Enter a setup key manually</summary>
+            <p className="mt-2">Choose a time-based key in your app and enter this code without spaces.</p>
+            <p className="mt-2 break-all rounded-lg bg-paper p-3 font-mono text-lg tracking-wider" aria-label={`Setup key ${setup.secret.split('').join(' ')}`}>
+              {setup.secret.match(/.{1,4}/g)?.join(' ')}
+            </p>
+          </details>
           <h2 className="mt-6 text-lg font-semibold">2. Save your backup codes</h2>
           <p className="mt-2">Each works once if you lose your phone. Keep them somewhere safe and private. They won’t be shown again.</p>
           <ul className="mt-2 grid grid-cols-2 gap-2 font-mono">
