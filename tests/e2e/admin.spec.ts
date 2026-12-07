@@ -11,7 +11,7 @@ test.describe.configure({ mode: 'serial' })
 
 test('staff workspace: owner signs in, sets up an authenticator, adds someone and sees the audit log', async ({ page, request }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-1440', 'one account flow is enough')
-  test.setTimeout(120_000)
+  test.setTimeout(180_000)
   await request.post('/__mock/reset')
   await request.post('/__mock/staff-owner', { data: OWNER })
 
@@ -39,7 +39,7 @@ test('staff workspace: owner signs in, sets up an authenticator, adds someone an
   await page.getByLabel('6-digit code').fill(await code(secret))
   await page.getByRole('button', { name: 'Turn on and continue' }).click()
   await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
-  await expect(page.getByText('Patients book through Pabau.')).toBeVisible()
+  await expect(page.getByText(/Patients book through Pabau\./)).toBeVisible()
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 
   await page.getByRole('link', { name: 'Staff' }).click()
@@ -61,6 +61,34 @@ test('staff workspace: owner signs in, sets up an authenticator, adds someone an
   await expect(other.getByRole('heading', { name: 'Set your password' })).toBeVisible()
   expect(other.url()).not.toContain('token')
   await other.close()
+
+  // A native booking appears in Appointments and can be confirmed.
+  await request.post('/__mock/control', { data: { engine: 'native' } })
+  const slots = await (await request.get('/api/v1/availability?type=follow-up')).json()
+  const day = slots.days.find((d: { times: unknown[] }) => d.times.length)
+  const booked = await request.post('/api/v1/appointments', {
+    headers: { Origin: new URL(page.url()).origin },
+    data: { idempotencyKey: `admin-e2e-${Date.now()}`, type: 'follow-up', date: day.date, time: day.times[0].time, name: 'Synthetic Staffview', email: `staffview-${Date.now()}@example.test`, phone: '07700 900123' },
+  })
+  expect(booked.status()).toBe(200)
+  const reference = (await booked.json()).appointment.reference
+  await page.getByRole('link', { name: 'Today' }).click()
+  await page.getByRole('link', { name: /awaiting confirmation/ }).click()
+  await page.getByRole('link', { name: new RegExp(reference) }).click()
+  await expect(page.getByRole('heading', { name: reference })).toBeVisible()
+  await expect(page.getByText('Synthetic Staffview')).toBeVisible()
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  await page.getByRole('button', { name: 'Confirm appointment' }).click()
+  await page.getByLabel('Message to include (optional)').fill('We will text you the video link on the day.')
+  await page.getByRole('button', { name: 'Confirm and email the patient' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Confirmed. The patient has been emailed.' })).toBeVisible()
+  await expect(page.getByText('Confirmation (patient):')).toBeVisible()
+
+  // Availability: hours editor and days off.
+  await page.getByRole('link', { name: 'Availability' }).click()
+  await expect(page.getByRole('heading', { name: 'Weekly hours' })).toBeVisible()
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  await request.post('/__mock/control', { data: { engine: 'legacy' } })
 
   await page.getByRole('link', { name: 'Audit log' }).click()
   await expect(page.getByRole('cell', { name: 'staff.user.created' })).toBeVisible()

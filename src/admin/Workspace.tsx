@@ -1,8 +1,10 @@
 /** Staff workspace shell and the Milestone A screens: Today, Staff and Audit log. */
 import React, { useCallback, useEffect, useState } from 'react'
-import { NavLink, Route, Routes } from 'react-router-dom'
+import { Link, NavLink, Route, Routes } from 'react-router-dom'
 import { v1, type Me } from './api'
 import { Card, ErrorBox, Field, Logo, StepHeading, formatDateTime } from './ui'
+import { AppointmentDetail, AppointmentList } from './Appointments'
+import Availability from './Availability'
 
 const ROLE_LABELS: Record<string, string> = { owner: 'Clinic owner', clinician: 'Clinician', administrator: 'Administrator', finance: 'Finance' }
 const ROLE_IDS = Object.keys(ROLE_LABELS)
@@ -12,6 +14,8 @@ export default function Workspace({ me, onSignOut }: { me: Me; onSignOut: () => 
   const has = (cap: string) => me.capabilities.includes(cap)
   const nav = [
     { to: '/admin', label: 'Today', end: true, show: true },
+    { to: '/admin/appointments', label: 'Appointments', show: has('appointments.read') },
+    { to: '/admin/availability', label: 'Availability', show: has('availability.manage') },
     { to: '/admin/staff', label: 'Staff', show: has('staff.manage') },
     { to: '/admin/audit', label: 'Audit log', show: has('audit.read') },
   ].filter((n) => n.show)
@@ -49,6 +53,9 @@ export default function Workspace({ me, onSignOut }: { me: Me; onSignOut: () => 
       <main id="main" className="mx-auto max-w-6xl px-4 py-8">
         <Routes>
           <Route index element={<Today me={me} />} />
+          {has('appointments.read') && <Route path="appointments" element={<AppointmentList />} />}
+          {has('appointments.read') && <Route path="appointments/:id" element={<AppointmentDetail me={me} />} />}
+          {has('availability.manage') && <Route path="availability" element={<Availability me={me} />} />}
           {has('staff.manage') && <Route path="staff" element={<Staff me={me} />} />}
           {has('audit.read') && <Route path="audit" element={<Audit />} />}
           <Route path="*" element={<StepHeading>Page not found</StepHeading>} />
@@ -60,17 +67,43 @@ export default function Workspace({ me, onSignOut }: { me: Me; onSignOut: () => 
 
 function Today({ me }: { me: Me }) {
   const [engine, setEngine] = useState<string | null>(null)
+  const [counts, setCounts] = useState<{ awaitingConfirmation: number; today: number; failedMessages: number; practitionerConfigured: boolean } | null>(null)
   useEffect(() => {
     v1<{ engine: string }>('GET', 'booking/config').then((r) => r.ok && setEngine(r.data.engine))
+    v1<typeof counts>('GET', 'staff/overview').then((r) => r.ok && setCounts(r.data))
   }, [])
   const engineText: Record<string, string> = {
-    legacy: 'Patients book through Pabau. The new booking system is not taking bookings.',
-    pilot: 'Pilot: only approved testers can use the new booking system. Pabau stays live.',
-    native: 'Patients book through the new booking system.',
+    legacy: 'Patients book through Pabau. Online booking on this site is switched off.',
+    pilot: 'Pilot: only approved testers can book on this site (at /book?via=pilot). Pabau stays live.',
+    native: 'Patients book on this site.',
   }
+  const tiles = counts
+    ? [
+        { n: counts.awaitingConfirmation, label: 'awaiting confirmation', to: '/admin/appointments?status=awaiting_confirmation', show: me.capabilities.includes('appointments.read') },
+        { n: counts.today, label: 'appointments today', to: '/admin/appointments', show: me.capabilities.includes('appointments.read') },
+        { n: counts.failedMessages, label: 'emails failed', to: '/admin/appointments', show: me.capabilities.includes('communications.manage') },
+      ].filter((t) => t.show)
+    : []
   return (
     <>
       <StepHeading>Today</StepHeading>
+      {tiles.length > 0 && (
+        <ul className="mt-6 grid gap-4 sm:grid-cols-3">
+          {tiles.map((t) => (
+            <li key={t.label}>
+              <Link to={t.to} className={`block rounded-2xl border bg-white p-5 hover:border-navy ${t.n > 0 && t.label === 'emails failed' ? 'border-[#A4231A]' : 'border-line'}`}>
+                <span className="block font-display text-4xl text-navy">{t.n}</span>
+                <span className="text-base">{t.label}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      {counts && !counts.practitionerConfigured && me.capabilities.includes('availability.manage') && (
+        <p className="mt-4 text-base">
+          Online booking isn’t set up yet. <Link to="/admin/availability" className="text-link">Add the practitioner and working hours</Link>.
+        </p>
+      )}
       <div className="mt-6 grid gap-5 md:grid-cols-2">
         <Card>
           <h2 className="text-lg font-semibold">Booking route</h2>
@@ -81,9 +114,6 @@ function Today({ me }: { me: Me }) {
           <p className="mt-2 text-base">{roleText(me.roles)}. Authenticator app: on.</p>
         </Card>
       </div>
-      <p className="mt-6 text-base text-ink-muted">
-        Requests, calendar and payments appear here as each part of the new booking system is finished and tested.
-      </p>
     </>
   )
 }
