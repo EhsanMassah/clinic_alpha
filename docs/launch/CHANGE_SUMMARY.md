@@ -60,7 +60,7 @@ The owner's answers sheet is applied to `src/config/clinic.ts`. Release blockers
 - **Fees and format:** first consultation £195, 45 minutes, online video. Follow-up £165, 20 minutes, video or telephone. Inclusions and extras for both are confirmed, and one appointment can be booked on its own.
 - **Appointment terms:** same clinician at follow-up; payment link after the suitability check; 24-hour cancellation; what happens if the service is unsuitable; plan within 48 hours (sent to the GP with consent).
 - **Service area and eligibility:** adults 18+ in the UK and the UAE.
-- **Contact:** info@clinicalpha.co.uk, phone +44 7774 705901, replies 9am to 6pm, 7 days a week.
+- **Contact:** zeinab@clinicalpha.co.uk, phone +44 7774 705901, replies 9am to 6pm, 7 days a week.
 - **Operations:** reply within 1 working day; requests and messages kept for 1 month; replies to report emails are read.
 - **Intro call:** optional 15-minute call at no charge.
 - **Other:** questionnaire takes about 5 minutes; three FAQs answered.

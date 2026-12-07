@@ -91,7 +91,7 @@ export const CLINIC = {
       fallback: 'Hidden; release blocked',
       blocks: ['consultation-ads', 'report-ads'],
     }),
-    adminEmail: verified("info@clinicalpha.co.uk", "Owner answers sheet, 7 Dec 2026", {
+    adminEmail: verified("zeinab@clinicalpha.co.uk", "Owner email update, 7 Dec 2026", {
       essential: true,
       label: 'Administrative email address',
       ask: 'Which monitored inbox handles appointment and general enquiries, and who is responsible for it?',
@@ -502,7 +502,7 @@ export const CLINIC = {
       fallback: 'Bracketed note; release blocked',
       blocks: ['consultation-ads'],
     }),
-    complaints: draft("Please make your complaint in writing, by email to info@clinicalpha.co.uk or by post. It will be handled under our complaints procedure, including timescales.", {
+    complaints: draft("Please make your complaint in writing, by email to zeinab@clinicalpha.co.uk or by post. It will be handled under our complaints procedure, including timescales.", {
       essential: true,
       label: 'Complaints process',
       ask: 'How to complain, who handles it, timescales, and the independent body to escalate to.',
