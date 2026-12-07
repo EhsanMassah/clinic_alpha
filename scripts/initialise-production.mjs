@@ -1,18 +1,22 @@
-import { migrate } from './db-migrate.mjs'
-import { seed } from './db-seed.mjs'
+import { createHash, randomBytes } from 'node:crypto'
+import { bootstrapOwner } from './staff-bootstrap.mjs'
 
 if (process.env.VERCEL_ENV === 'production') {
+  const email = process.env.INITIAL_OWNER_EMAIL || ''
   const direct = process.env.DATABASE_URL_UNPOOLED
-  const host = new URL(direct).hostname
-  if (!host.endsWith('.eu-west-2.aws.neon.tech') || host.includes('-pooler.')) {
-    throw new Error('Expected the direct London Neon connection')
+  if (!new URL(direct).hostname.endsWith('.eu-west-2.aws.neon.tech') ||
+      createHash('sha256').update(email).digest('hex') !== 'a011840f9ff27270bcd9089ee6e9cc238d30f2ce31378549eb4dc36bcadb19e7') {
+    throw new Error('Check production database and initial owner configuration')
   }
   try {
-    await migrate(direct)
-    if (await migrate(direct, { statusOnly: true })) throw new Error('Pending migrations')
-    await seed(direct, { synthetic: false })
+    await bootstrapOwner(direct, {
+      email,
+      name: 'Ehsan Mansouri',
+      password: randomBytes(48).toString('base64url'),
+    })
+    console.log('First owner created. Send the one-time password setup email.')
   } catch (error) {
-    console.error('Database setup failed', error.code || error.name)
+    console.error('First owner setup stopped', error.message.startsWith('An owner already exists') ? 'owner exists' : error.code || error.name)
     process.exitCode = 1
   }
 }
