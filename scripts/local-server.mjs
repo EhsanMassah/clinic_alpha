@@ -8,7 +8,7 @@
  * - Points them at in-memory mocks of Resend and Upstash Redis, so nothing leaves this
  *   machine and no real email is ever sent. The mocks are inspectable and controllable:
  *     GET  /__mock/outbox          emails "sent" so far
- *     POST /__mock/control         {"resend":"ok"|"fail","booking":"configured"|"unconfigured","redis":"ok"|"down"}
+ *     POST /__mock/control         {"resend":"ok"|"fail"|"fail-receipt","booking":"configured"|"unconfigured","redis":"ok"|"down"}
  *     POST /__mock/reset           clear outbox, redis and controls
  *     GET  /__mock/redis-dump      current mock redis keys
  * Never deploy this file's behaviour: it exists so failure paths can be tested.
@@ -167,7 +167,8 @@ createServer(async (req, res) => {
       }
       if (path === '/__mock/resend/emails') {
         const body = await readJson(req)
-        if (controls.resend === 'fail') return shimResponse(res).status(500).json({ message: 'mock provider failure' })
+        const rejectReceipt = controls.resend === 'fail-receipt' && body.to[0] !== process.env.BOOKING_INBOX
+        if (controls.resend === 'fail' || rejectReceipt) return shimResponse(res).status(500).json({ message: 'mock provider failure' })
         outbox.push({ ...body, receivedAt: new Date().toISOString() })
         return shimResponse(res).status(200).json({ id: `mock-${outbox.length}` })
       }

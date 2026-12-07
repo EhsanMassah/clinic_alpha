@@ -406,7 +406,7 @@ export default function Book() {
             <div className="mt-6 rounded-xl bg-paper p-4 text-base leading-relaxed">
               <p className="font-semibold">How we use these details</p>
               <p className="mt-1">
-                Your details are emailed to the clinic’s appointment inbox so we can reply. They are not added to a mailing
+                We email your request to the clinic and send you a receipt with your reference. Your details are not added to a mailing
                 list.{' '}
                 {canShow(CLINIC.policies.requestRetention) && (
                   <>

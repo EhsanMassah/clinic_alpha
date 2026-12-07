@@ -81,7 +81,7 @@ export function Privacy() {
 
       <h2>Appointment requests and messages</h2>
       <ul>
-        <li>Appointment requests (name, email, optional phone, availability and how you heard about us) are emailed to the clinic’s appointment inbox through Resend so we can reply. We do not ask for health information in these forms.</li>
+        <li>Appointment requests (name, email, optional phone, availability and how you heard about us) are emailed to the clinic’s appointment inbox through Resend so we can reply. We also email you a receipt with your request reference. We do not ask for health information in these forms.</li>
         <li>Messages from the contact form are stored in our database (Upstash) until we have dealt with them.</li>
         <li>Retention: <FactText fact={P.requestRetention} /></li>
       </ul>

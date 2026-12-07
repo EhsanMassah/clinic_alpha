@@ -15,6 +15,7 @@
  * Environment: RESEND_API_KEY, BOOKING_INBOX (required); BOOKING_FROM_EMAIL, RESEND_API_URL,
  * REPORT_KV_REST_API_URL / REPORT_KV_REST_API_TOKEN, ALLOWED_ORIGINS (comma-separated).
  */
+import { bookingReceipt } from './booking-receipt'
 import { createHash } from 'crypto'
 import { Redis } from '@upstash/redis'
 import { AVAILABILITY_OPTIONS, CONTACT_OPTIONS, REQUEST_TYPES, SOURCE_OPTIONS, labelOf, referenceFor, sanitizeRequest } from '../src/booking/request'
@@ -79,6 +80,9 @@ async function handler(req: any, res: any) {
   }
 
   const reference = referenceFor(request.requestId)
+  const from = process.env.BOOKING_FROM_EMAIL || process.env.REPORT_FROM_EMAIL || DEFAULT_FROM
+  const endpoint = (process.env.RESEND_API_URL || 'https://api.resend.com') + '/emails'
+  const headers = { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' }
   const rows: [string, string][] = [
     ['Reference', reference],
     ['Request', labelOf(REQUEST_TYPES, request.type)],
@@ -97,11 +101,11 @@ async function handler(req: any, res: any) {
   const text = rows.map(([k, v]) => `${k}: ${v}`).join('\n')
 
   try {
-    const response = await fetch(`${process.env.RESEND_API_URL || 'https://api.resend.com'}/emails`, {
+    const response = await fetch(endpoint, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify({
-        from: process.env.BOOKING_FROM_EMAIL || process.env.REPORT_FROM_EMAIL || DEFAULT_FROM,
+        from,
         to: [inbox],
         reply_to: request.email,
         subject: `Appointment request ${reference} (${request.type === 'new' ? 'new patient' : 'follow-up'})`,
@@ -118,6 +122,24 @@ async function handler(req: any, res: any) {
       /* the marker expires on its own */
     }
     return send(res, 502, { error: 'send-failed' })
+  }
+
+  // The clinic already has the request. Keep the duplicate marker even if the receipt fails.
+  try {
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { ...headers, 'Idempotency-Key': 'receipt-' + request.requestId },
+      signal: AbortSignal.timeout(5000),
+      body: JSON.stringify({
+        from,
+        to: [request.email],
+        reply_to: inbox,
+        ...bookingReceipt(request.name, reference, request.type !== 'new', inbox),
+      }),
+    })
+    if (!response.ok) console.error('booking-request: receipt rejected', response.status)
+  } catch {
+    console.error('booking-request: receipt delivery failed')
   }
 
   return send(res, 200, { ok: true, reference })

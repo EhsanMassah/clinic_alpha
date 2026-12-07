@@ -67,7 +67,7 @@ test('request: success states what has and has not happened, and reaches the inb
   await expect(page.getByRole('heading', { name: 'We’ve received your request' })).toBeFocused()
   await expect(page.getByText('No appointment has been booked yet, and you have not been charged.')).toBeVisible()
   const sent = await outbox(request)
-  expect(sent).toHaveLength(1)
+  expect(sent).toHaveLength(2)
   expect(sent[0].to).toEqual(['appointments@inbox.test'])
   expect(sent[0].reply_to).toBe('testy@example.test')
   expect(String(sent[0].text)).not.toMatch(/symptom|menopause rating|score/i)
@@ -92,7 +92,7 @@ test('request: provider failure keeps the details and allows a retry', async ({ 
   await request.post('/__mock/control', { data: { resend: 'ok' } })
   await page.getByRole('button', { name: 'Try sending again' }).click()
   await expect(page.getByRole('heading', { name: 'We’ve received your request' })).toBeVisible()
-  expect(await outbox(request)).toHaveLength(1)
+  expect(await outbox(request)).toHaveLength(2)
 })
 
 test('request: unconfigured inbox shows the unavailable state, never a fake success', async ({ page, request }) => {
@@ -104,16 +104,35 @@ test('request: unconfigured inbox shows the unavailable state, never a fake succ
   expect(await outbox(request)).toHaveLength(0)
 })
 
-test('request API: duplicate submissions send one email; wrong origin and honeypot are refused', async ({ request, baseURL }) => {
+test('request API: duplicate submissions send one clinic email and one receipt; wrong origin and honeypot are refused', async ({ request, baseURL }) => {
   const body = { requestId: 'req-e2e-dup-123456', type: 'new', name: 'Testy Synthetic', email: 'testy@example.test', phone: '', contactPreference: 'email', availability: [], source: '', campaignCode: '' }
   const headers = { Origin: baseURL! }
   const first = await request.post('/api/booking-request', { data: body, headers })
   const second = await request.post('/api/booking-request', { data: body, headers })
   expect(first.status()).toBe(200)
   expect(await second.json()).toMatchObject({ ok: true, duplicate: true })
-  expect(await outbox(request)).toHaveLength(1)
+  const sent = await outbox(request)
+  expect(sent).toHaveLength(2)
+  expect(sent[1].to).toEqual(['testy@example.test'])
+  expect(sent[1].reply_to).toBe('appointments@inbox.test')
+  expect(sent[1].html).toContain('clinicalpha-logo.png')
+  expect(sent[1].text).toContain('awaiting confirmation')
+  expect(sent[1].subject).toContain(String(sent[0].subject).split(' ')[2])
   expect((await request.post('/api/booking-request', { data: body, headers: { Origin: 'https://evil.example' } })).status()).toBe(403)
   await request.post('/api/booking-request', { data: { ...body, requestId: 'req-e2e-bot-123456', website: 'spam' }, headers })
-  expect(await outbox(request)).toHaveLength(1)
+  expect(await outbox(request)).toHaveLength(2)
   expect(first.headers()['cache-control']).toBe('no-store')
+})
+
+test('request API: a failed receipt keeps the accepted clinic request and duplicate protection', async ({ request, baseURL }) => {
+  await request.post('/__mock/control', { data: { resend: 'fail-receipt' } })
+  const data = { requestId: 'receipt-failure-123456', type: 'new', name: 'Staff Test', email: 'staff@example.test' }
+  const options = { data, headers: { Origin: baseURL! } }
+  const first = await request.post('/api/booking-request', options)
+  expect(await first.json()).toMatchObject({ ok: true })
+  const retry = await request.post('/api/booking-request', options)
+  expect(await retry.json()).toMatchObject({ ok: true, duplicate: true })
+  const sent = await outbox(request)
+  expect(sent).toHaveLength(1)
+  expect(sent[0].to).toEqual(['appointments@inbox.test'])
 })
