@@ -12,7 +12,7 @@
 import { betterAuth, type BetterAuthOptions } from 'better-auth'
 import { twoFactor } from 'better-auth/plugins/two-factor'
 import type pg from 'pg'
-import { getPool } from './db'
+import { NotConfiguredError, getPool } from './db'
 import { isLocalHttp, staffBaseUrl, trustedOrigins } from './config'
 import { sendStaffAuthEmail } from './staff-email'
 
@@ -103,7 +103,8 @@ export type StaffAuth = ReturnType<typeof create>
 let instance: StaffAuth | null = null
 
 export function staffAuth(): StaffAuth {
-  if (!process.env.STAFF_AUTH_SECRET || process.env.STAFF_AUTH_SECRET.length < 32) throw new Error('STAFF_AUTH_SECRET must be set (32+ random characters)')
+  // Missing or too short (fewer than 32 characters): report the setting's name, never its value.
+  if (!process.env.STAFF_AUTH_SECRET || process.env.STAFF_AUTH_SECRET.length < 32) throw new NotConfiguredError('STAFF_AUTH_SECRET')
   if (!instance) instance = create(getPool())
   return instance
 }

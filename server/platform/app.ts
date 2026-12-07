@@ -28,7 +28,7 @@ const routes: Route[] = [...publicRoutes, ...(bookingRoutes as unknown as Route[
 export async function handler(req: any, res: any) {
   const ctx = createCtx(req, res)
   try {
-    if (!databaseConfigured() && ctx.route !== 'booking/config') throw new NotConfiguredError()
+    if (!databaseConfigured() && ctx.route !== 'booking/config') throw new NotConfiguredError('DATABASE_URL')
     if (ctx.route.startsWith('staff/auth/')) return await handleStaffAuth(ctx, ctx.route.slice('staff/auth/'.length))
     const matches = routes.filter((r) => r.path.test(ctx.route))
     if (!matches.length) throw new ApiError(404, 'not_found', 'Not found.')
@@ -38,7 +38,10 @@ export async function handler(req: any, res: any) {
     const result = await route.handler(ctx, (ctx.route.match(route.path) ?? []).slice(1))
     return sendJson(ctx, 200, result)
   } catch (error) {
-    if (error instanceof NotConfiguredError) return sendError(ctx, new ApiError(503, 'not_configured', 'This service isn’t set up yet.'))
+    if (error instanceof NotConfiguredError) {
+      console.error('platform: not configured', error.setting ?? 'unknown setting')
+      return sendError(ctx, new ApiError(503, 'not_configured', 'This service isn’t set up yet.', error.setting ? { missing: error.setting } : undefined))
+    }
     return sendError(ctx, error)
   }
 }

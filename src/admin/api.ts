@@ -1,6 +1,6 @@
 /** Fetch helpers for the staff workspace. Same-origin only; cookies are HttpOnly. */
 
-export type ApiResult<T> = { ok: true; status: number; data: T } | { ok: false; status: number; code: string; message: string; correlationId?: string }
+export type ApiResult<T> = { ok: true; status: number; data: T } | { ok: false; status: number; code: string; message: string; correlationId?: string; missing?: string }
 
 export async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<ApiResult<T>> {
   let response: Response
@@ -17,7 +17,7 @@ export async function call<T>(method: 'GET' | 'POST', path: string, body?: unkno
   }
   const json = (await response.json().catch(() => null)) as Record<string, unknown> | null
   if (response.ok) return { ok: true, status: response.status, data: json as T }
-  const error = (json?.error ?? {}) as { code?: string; message?: string }
+  const error = (json?.error ?? {}) as { code?: string; message?: string; details?: { missing?: string } }
   return {
     ok: false,
     status: response.status,
@@ -25,6 +25,7 @@ export async function call<T>(method: 'GET' | 'POST', path: string, body?: unkno
     code: error.code ?? (json?.code as string) ?? 'error',
     message: error.message ?? (json?.message as string) ?? 'Something went wrong. Please try again.',
     correlationId: json?.correlationId as string | undefined,
+    missing: error.details?.missing,
   }
 }
 

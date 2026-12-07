@@ -17,7 +17,7 @@ let pool: pg.Pool | null = null
 export function getPool(): pg.Pool {
   if (pool) return pool
   const connectionString = process.env.DATABASE_URL
-  if (!connectionString) throw new NotConfiguredError('DATABASE_URL is not set')
+  if (!connectionString) throw new NotConfiguredError('DATABASE_URL')
   pool = new pg.Pool({
     connectionString,
     max: Number(process.env.DATABASE_POOL_MAX || 5),
@@ -38,7 +38,12 @@ export async function closePool() {
   await p?.end()
 }
 
-export class NotConfiguredError extends Error {}
+/** A required setting is missing. `setting` is the variable's NAME (never its value). */
+export class NotConfiguredError extends Error {
+  constructor(public setting?: string) {
+    super(setting ? `${setting} is not set` : 'not configured')
+  }
+}
 
 /**
  * Runs `fn` in a transaction. State changes and their audit and outbox rows must be written

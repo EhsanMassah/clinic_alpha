@@ -149,3 +149,24 @@ describe('staff management', () => {
     expect(reads).toBeGreaterThan(0)
   })
 })
+
+describe('configuration errors', () => {
+  it('names a missing or too-short sign-in secret instead of failing with a generic error', async () => {
+    const { resetStaffAuth } = await import('../../server/platform/auth')
+    const saved = process.env.STAFF_AUTH_SECRET
+    try {
+      for (const value of [undefined, 'too-short']) {
+        if (value === undefined) delete process.env.STAFF_AUTH_SECRET
+        else process.env.STAFF_AUTH_SECRET = value
+        resetStaffAuth()
+        const res = await platform.client().get('/api/v1/staff/me')
+        expect(res.status).toBe(503)
+        expect(res.json.error).toMatchObject({ code: 'not_configured', details: { missing: 'STAFF_AUTH_SECRET' } })
+        expect(JSON.stringify(res.json)).not.toContain('too-short')
+      }
+    } finally {
+      process.env.STAFF_AUTH_SECRET = saved
+      resetStaffAuth()
+    }
+  })
+})

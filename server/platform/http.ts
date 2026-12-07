@@ -119,7 +119,9 @@ export function sendError(ctx: Ctx, error: unknown) {
     return sendJson(ctx, error.status, { error: { code: error.code, message: error.message, ...(error.details ? { details: error.details } : {}) }, correlationId: ctx.correlationId })
   }
   // Log the type and correlation ID only: messages can contain query values.
-  console.error('platform: unexpected error', ctx.correlationId, error instanceof Error ? error.name : 'unknown')
+  // Name and code only (e.g. a PostgreSQL error code): messages can contain query values.
+  const code = error && typeof error === 'object' && 'code' in error ? String((error as { code: unknown }).code) : ''
+  console.error('platform: unexpected error', ctx.correlationId, error instanceof Error ? error.name : 'unknown', code)
   if (process.env.PLATFORM_DEBUG_ERRORS === '1') console.error(error)
   return sendJson(ctx, 500, { error: { code: 'internal', message: 'Something went wrong. Please try again.' }, correlationId: ctx.correlationId })
 }

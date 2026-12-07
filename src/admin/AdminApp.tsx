@@ -29,7 +29,14 @@ function Gate() {
     const res = await v1<Me>('GET', 'staff/me')
     if (res.ok) setState({ kind: 'ready', me: res.data })
     else if (res.status === 401) setState({ kind: 'signed-out' })
-    else setState({ kind: 'error', message: res.status === 503 ? 'The staff workspace isn’t set up on this server yet.' : res.message })
+    else
+      setState({
+        kind: 'error',
+        message:
+          res.status === 503
+            ? `The staff workspace isn’t set up on this server yet.${res.missing ? ` Missing setting: ${res.missing}. Add it in Vercel (Production), then redeploy.` : ''}`
+            : res.message,
+      })
   }, [])
   useEffect(() => {
     void refresh()

@@ -36381,7 +36381,7 @@ var pool = null;
 function getPool() {
   if (pool) return pool;
   const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) throw new NotConfiguredError("DATABASE_URL is not set");
+  if (!connectionString) throw new NotConfiguredError("DATABASE_URL");
   pool = new esm_default.Pool({
     connectionString,
     max: Number(process.env.DATABASE_POOL_MAX || 5),
@@ -36395,6 +36395,10 @@ function getPool() {
   return pool;
 }
 var NotConfiguredError = class extends Error {
+  constructor(setting) {
+    super(setting ? `${setting} is not set` : "not configured");
+    this.setting = setting;
+  }
 };
 async function withTransaction(fn, isolation = "read committed") {
   const client = await getPool().connect();
@@ -36530,7 +36534,8 @@ function sendError(ctx, error3) {
   if (error3 instanceof ApiError) {
     return sendJson(ctx, error3.status, { error: { code: error3.code, message: error3.message, ...error3.details ? { details: error3.details } : {} }, correlationId: ctx.correlationId });
   }
-  console.error("platform: unexpected error", ctx.correlationId, error3 instanceof Error ? error3.name : "unknown");
+  const code = error3 && typeof error3 === "object" && "code" in error3 ? String(error3.code) : "";
+  console.error("platform: unexpected error", ctx.correlationId, error3 instanceof Error ? error3.name : "unknown", code);
   if (process.env.PLATFORM_DEBUG_ERRORS === "1") console.error(error3);
   return sendJson(ctx, 500, { error: { code: "internal", message: "Something went wrong. Please try again." }, correlationId: ctx.correlationId });
 }
@@ -57559,7 +57564,7 @@ function create(pool2) {
 }
 var instance = null;
 function staffAuth() {
-  if (!process.env.STAFF_AUTH_SECRET || process.env.STAFF_AUTH_SECRET.length < 32) throw new Error("STAFF_AUTH_SECRET must be set (32+ random characters)");
+  if (!process.env.STAFF_AUTH_SECRET || process.env.STAFF_AUTH_SECRET.length < 32) throw new NotConfiguredError("STAFF_AUTH_SECRET");
   if (!instance) instance = create(getPool());
   return instance;
 }
@@ -58914,7 +58919,7 @@ var routes = [...publicRoutes, ...bookingRoutes, ...staffRoutes, ...staffBooking
 async function handler(req, res) {
   const ctx = createCtx(req, res);
   try {
-    if (!databaseConfigured() && ctx.route !== "booking/config") throw new NotConfiguredError();
+    if (!databaseConfigured() && ctx.route !== "booking/config") throw new NotConfiguredError("DATABASE_URL");
     if (ctx.route.startsWith("staff/auth/")) return await handleStaffAuth(ctx, ctx.route.slice("staff/auth/".length));
     const matches = routes.filter((r) => r.path.test(ctx.route));
     if (!matches.length) throw new ApiError(404, "not_found", "Not found.");
@@ -58924,7 +58929,10 @@ async function handler(req, res) {
     const result = await route.handler(ctx, (ctx.route.match(route.path) ?? []).slice(1));
     return sendJson(ctx, 200, result);
   } catch (error3) {
-    if (error3 instanceof NotConfiguredError) return sendError(ctx, new ApiError(503, "not_configured", "This service isn\u2019t set up yet."));
+    if (error3 instanceof NotConfiguredError) {
+      console.error("platform: not configured", error3.setting ?? "unknown setting");
+      return sendError(ctx, new ApiError(503, "not_configured", "This service isn\u2019t set up yet.", error3.setting ? { missing: error3.setting } : void 0));
+    }
     return sendError(ctx, error3);
   }
 }
