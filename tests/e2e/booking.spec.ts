@@ -115,7 +115,12 @@ test('request API: duplicate submissions send one clinic email and one receipt; 
   expect(sent).toHaveLength(2)
   expect(sent[1].to).toEqual(['testy@example.test'])
   expect(sent[1].reply_to).toBe('appointments@inbox.test')
-  expect(sent[1].html).toContain('clinicalpha-logo.png')
+  expect(sent[1].html).toContain('cid:clinic-alpha-logo')
+  expect(sent[1].attachments).toEqual([expect.objectContaining({
+    content_id: 'clinic-alpha-logo',
+    content: expect.stringMatching(/^iVBORw0KGgo/),
+  })])
+  expect(sent[1].html).toContain('name="color-scheme" content="light dark"')
   expect(sent[1].text).toContain('awaiting confirmation')
   expect(sent[1].subject).toContain(String(sent[0].subject).split(' ')[2])
   expect((await request.post('/api/booking-request', { data: body, headers: { Origin: 'https://evil.example' } })).status()).toBe(403)

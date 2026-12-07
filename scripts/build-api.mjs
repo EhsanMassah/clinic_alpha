@@ -18,6 +18,7 @@ for (const name of functions) {
     entryPoints: [resolve(root, `server/${name}.ts`)],
     outfile: resolve(root, `api/${name}.js`),
     bundle: true,
+    loader: { '.png': 'base64' },
     platform: 'node',
     target: 'node18',
     format: 'cjs',
