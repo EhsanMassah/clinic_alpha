@@ -1,5 +1,5 @@
 {
-  "buildCommand": "SITE_MODE=preview npm run build && node scripts/initialise-production.mjs",
+  "buildCommand": "SITE_MODE=preview npm run build",
   "trailingSlash": false,
   "rewrites": [
     {
